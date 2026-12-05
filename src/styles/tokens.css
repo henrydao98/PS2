@@ -1,0 +1,157 @@
+/* ==========================================================================
+   Déjà vu — Design tokens
+   Every spacing, size and line-height is a multiple of 8px.
+   A 4px half-step (--space-0-5) exists ONLY for optical gaps inside
+   compact controls (icon ↔ label, badge padding). Layout never uses it.
+   ========================================================================== */
+
+:root {
+  /* ---- Base unit ---------------------------------------------------------- */
+  --unit: 8px;
+
+  /* ---- Spacing scale (8px grid) ------------------------------------------ */
+  --space-0-5: 4px;   /* half-step: inline icon gaps only */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+
+  /* ---- Colour: brand ------------------------------------------------------ */
+  --green-900: #1f4527;
+  --green-700: #2f6b3a;
+  --green-600: #3b7d47;   /* primary action */
+  --green-500: #4a8f56;
+  --green-100: #e3efe4;
+  --green-50:  #f1f7f1;
+
+  --yellow-500: #ffd500;  /* crest + accent rule */
+  --yellow-300: #f5d76e;
+  --yellow-100: #fff5cc;
+  --yellow-50:  #fffae6;
+
+  --blue-700: #2c5a8c;
+  --blue-600: #3a6ea5;    /* links / result titles */
+  --blue-100: #e5edf7;
+
+  --red-700: #9a3a2f;
+  --red-100: #fbe4e0;
+
+  /* ---- Colour: neutrals --------------------------------------------------- */
+  --ink-900: #141414;     /* headings */
+  --ink-800: #1f1f1f;     /* body */
+  --ink-600: #4d4d4d;     /* secondary */
+  --ink-500: #666666;     /* meta (AA on white: 5.7:1) */
+  --line-300: #d6d3cc;
+  --line-200: #e6e3dd;
+  --sand-100: #f5f4f0;    /* breadcrumb band, quiet panels */
+  --sand-50:  #fafaf8;
+  --white: #ffffff;
+
+  /* ---- Semantic colour ---------------------------------------------------- */
+  --color-bg: var(--white);
+  --color-surface: var(--white);
+  --color-surface-quiet: var(--sand-100);
+  --color-text: var(--ink-800);
+  --color-text-strong: var(--ink-900);
+  --color-text-muted: var(--ink-500);
+  --color-border: var(--line-200);
+  --color-border-strong: var(--ink-900);
+  --color-primary: var(--green-600);
+  --color-primary-hover: var(--green-700);
+  --color-primary-soft: var(--green-100);
+  --color-link: var(--blue-600);
+  --color-link-hover: var(--blue-700);
+  --color-accent: var(--yellow-500);
+  --color-warning-bg: var(--yellow-100);
+  --color-warning-border: var(--yellow-300);
+  --color-focus: #1a73e8;
+
+  /* Source badges */
+  --src-kennisbank-bg: var(--red-100);
+  --src-kennisbank-fg: var(--red-700);
+  --src-web-bg: var(--blue-100);
+  --src-web-fg: var(--blue-700);
+  --src-gis-bg: var(--green-100);
+  --src-gis-fg: var(--green-700);
+  --src-external-bg: var(--sand-100);
+  --src-external-fg: var(--ink-600);
+  --src-teams-bg: #ece8f6;
+  --src-teams-fg: #4b3e8a;
+
+  /* ---- Typography --------------------------------------------------------- */
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* size / line-height pairs — every line-height on the 8px grid */
+  --text-xs: 12px;   --lh-xs: 16px;   /* overlines, tags */
+  --text-sm: 14px;   --lh-sm: 24px;   /* meta, source line (research: never smaller) */
+  --text-md: 16px;   --lh-md: 24px;   /* body, controls */
+  --text-lg: 18px;   --lh-lg: 32px;   /* lead / answer body */
+  --text-xl: 20px;   --lh-xl: 32px;   /* card titles */
+  --text-2xl: 24px;  --lh-2xl: 32px;  /* section titles */
+  --text-3xl: 28px;  --lh-3xl: 40px;  /* answer headline */
+  --text-4xl: 40px;  --lh-4xl: 48px;  /* page title */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.02em;
+  --tracking-overline: 0.08em;
+
+  /* ---- Sizing ------------------------------------------------------------- */
+  --size-header: 64px;
+  --size-breadcrumb: 48px;
+  --size-control-sm: 32px;
+  --size-control-md: 40px;
+  --size-control-lg: 48px;
+  --size-search: 72px;
+  --size-fab: 56px;
+  --size-icon: 16px;
+  --size-icon-md: 24px;
+
+  --container: 1200px;
+  --content: 1120px;
+  --aside: 288px;    /* 36 × 8 */
+  --drawer: 416px;   /* 52 × 8 */
+
+  /* ---- Shape -------------------------------------------------------------- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --border-1: 1px solid var(--color-border);
+  --border-2: 2px solid var(--color-border-strong);
+
+  /* ---- Elevation ---------------------------------------------------------- */
+  --shadow-1: 0 1px 2px rgb(20 20 20 / 0.06);
+  --shadow-2: 0 8px 24px -8px rgb(20 20 20 / 0.16);
+  --shadow-3: 0 16px 48px -16px rgb(20 20 20 / 0.28);
+  --shadow-focus: 0 0 0 3px rgb(59 125 71 / 0.24);
+
+  /* ---- Motion ------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 400ms;
+
+  --z-header: 20;
+  --z-fab: 30;
+  --z-overlay: 40;
+  --z-drawer: 50;
+  --z-toast: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
