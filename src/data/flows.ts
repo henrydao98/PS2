@@ -11,10 +11,20 @@ export interface Factor {
   options?: string[];
   optional?: boolean;
   short?: (v: string) => string; // label shown on the chip once chosen
+  /** Address factors can be checked against WebGIS layers (sets `protected` / `protectedName`). */
+  check?: 'trees';
 }
 
 export interface FlowResult {
-  answer?: { headline: string; body: string; simpleHeadline: string; simpleBody: string; ruleChange?: { title: string; text: string; by: string } };
+  answer?: {
+    headline: string;
+    body: string;
+    simpleHeadline: string;
+    simpleBody: string;
+    ruleChange?: { title: string; text: string; by: string; earlierId?: string };
+    /** Document the answer comes from ("Open the source"). */
+    sourceId?: string;
+  };
   fits: string[]; // doc ids that fit this situation (shown on top)
 }
 
@@ -258,6 +268,96 @@ export const FLOWS: Record<string, Flow> = {
               : 'The new address is in parking zone Centrum (C1). You are registered at this address and the car is in your own name.',
           simpleHeadline: 'Yes, you can get a parking permit.',
           simpleBody: 'Your new address is in a paid parking zone. You can apply online with DigiD.',
+        },
+      };
+    },
+  },
+  tree: {
+    id: 'tree',
+    title: 'cut down a tree',
+    crumb: 'tree felling permit',
+    sources: 5,
+    notAsked: 'The kind of tree and the reason for cutting it don’t change this answer. They are not asked.',
+    addressNote: () => 'Checked in the WebGIS',
+    factors: [
+      { id: 'address', label: 'Address', hint: 'The WebGIS checks if it is a protected area', kind: 'address', check: 'trees' },
+      { id: 'garden', label: 'Front or back garden', hint: 'Where does the tree stand?', kind: 'choice', options: ['Back garden', 'Front garden', 'Side garden, seen from the street', dk], short: (v) => v.replace(', seen from the street', '') },
+      {
+        id: 'trunk',
+        label: 'How thick the trunk is',
+        hint: 'At 1.30 m high. 63 cm around ≈ 20 cm thick.',
+        kind: 'choice',
+        options: ['Less than 10 cm', '10 to 20 cm', '20 cm or more', dk],
+        short: (v) => (v === dk ? v : `Trunk ${v.replace(' or more', '+').replace('Less than ', '< ')}`),
+      },
+      { id: 'owner', label: 'Owner or tenant', hint: 'Only the owner of the land can apply', kind: 'choice', options: ['Owner', 'Tenant', dk] },
+    ],
+    docs: ['tree-felling', 'tree-kb', 'protected-trees-map', 'replanting', 'tree-roots-tiles'],
+    often: [
+      { q: 'What does a tree felling permit cost?', to: '/result/tree-felling' },
+      { q: 'The roots of a street tree lift the pavement', to: '/result/tree-roots-tiles', hint: 'most looked at next' },
+      { q: 'Where can a cut-down tree go?', to: '/result/garden-waste' },
+    ],
+    resolve: (s) => {
+      const prot = s.protected === 'yes';
+      const fits: string[] = s.address ? ['protected-trees-map'] : [];
+      if (!s.trunk || s.trunk === dk) return { fits: ['tree-kb', ...fits] };
+      if (s.trunk === 'Less than 10 cm') {
+        return {
+          fits: ['tree-felling', ...fits],
+          answer: {
+            headline: 'No, a tree this thin can be cut down without a permit.',
+            body: 'A permit is only needed from a trunk of 10 cm in a protected area, and from 20 cm everywhere else.',
+            simpleHeadline: 'Yes, you can cut it down yourself.',
+            simpleBody: 'The trunk is thin. For a tree this small you do not need a permit.',
+            sourceId: 'tree-felling',
+          },
+        };
+      }
+      const front = s.garden === 'Front garden' || s.garden?.startsWith('Side');
+      const big = s.trunk === '20 cm or more';
+      if (!big && !s.address && !front) return { fits: ['tree-kb', 'protected-trees-map'] };
+      if (!big && !prot && !front) {
+        return {
+          fits: ['tree-felling', ...fits],
+          answer: {
+            headline: 'No permit is needed: back garden, outside a protected area, trunk under 20 cm.',
+            body: 'The address is not in a protected area, so the limit is 20 cm. Below that the tree can be cut down without a permit.',
+            simpleHeadline: 'Yes, you can cut it down without a permit.',
+            simpleBody: 'The tree is not in a protected area and the trunk is under 20 cm.',
+            sourceId: 'tree-felling',
+          },
+        };
+      }
+      const where = prot && s.protectedName ? ` The address is in a protected area (${s.protectedName}).` : '';
+      const ruleChange = {
+        title: 'The rules changed on 1 January 2024',
+        text: 'With the new Environment Act (Omgevingswet) the tree rules moved to the omgevingsplan. Before, a tree in a back garden outside a protected area was free up to 30 cm. Applications made before 1 January 2024 still follow the old rules.',
+        by: 'Added by knowledge officer Susana · 3 Jan 2024',
+        earlierId: 'tree-felling-2023',
+      };
+      if (s.owner === 'Tenant') {
+        return {
+          fits: ['tree-felling', 'replanting', ...fits],
+          answer: {
+            headline: 'Yes, a permit is needed — and the owner has to apply for it.',
+            body: `A tenant cannot apply for a [[kapvergunning]].${where} Ask the owner or landlord to apply through the Omgevingsloket. The permit comes with a [[herplantplicht]].`,
+            simpleHeadline: 'Yes, a permit is needed. Ask the owner of the house.',
+            simpleBody: 'You rent the house, so the owner must ask for the permit. They also have to plant a new tree later.',
+            ruleChange,
+            sourceId: 'tree-felling',
+          },
+        };
+      }
+      return {
+        fits: ['tree-felling', 'replanting', ...fits],
+        answer: {
+          headline: 'Yes, a permit is needed, plus a duty to replant.',
+          body: `The trunk is ${big ? '20 cm or more' : 'over 10 cm'}${front && !big ? ' and the tree stands in the front garden' : ''}.${where} Apply for a [[kapvergunning]] (environmental permit for felling) through the Omgevingsloket. The permit comes with a [[herplantplicht]]: a new tree within 12 months.`,
+          simpleHeadline: 'No, you need permission first. And later you plant a new tree.',
+          simpleBody: 'The tree is big, so you must ask the municipality first. After cutting it down, you plant a new tree within a year.',
+          ruleChange,
+          sourceId: 'tree-felling',
         },
       };
     },

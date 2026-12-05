@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { IconCopy, IconSearch } from '../components/Icons';
 import { EASE, Reveal } from '../components/Motion';
 import { Breadcrumb } from '../components/ui';
@@ -9,11 +10,15 @@ import { useStore } from '../lib/store';
 const norm = (s: string) => s.toLowerCase().replace(/[.\s]/g, '');
 
 export default function Abbreviations() {
+  const [params] = useSearchParams();
+  const initQ = params.get('q') ?? '';
+  const initDept = params.get('dept') ?? 'All';
+  const first = ABBREVIATIONS.find((a) => (initQ && norm(a.code) === norm(initQ)) || (!initQ && initDept !== 'All' && a.dept === initDept));
   const [q, setQ] = useState('');
-  const [dept, setDept] = useState('All');
+  const [dept, setDept] = useState(ABBREVIATIONS.some((a) => a.dept === initDept) ? initDept : 'All');
   const [letter, setLetter] = useState('All');
-  const [active, setActive] = useState('VTH');
-  const [recent, setRecent] = useState(['VTH', 'NAP', 'BGT']);
+  const [active, setActive] = useState(first?.code ?? 'VTH');
+  const [recent, setRecent] = useState(first ? [first.code, 'VTH', 'NAP'] : ['VTH', 'NAP', 'BGT']);
   const { showToast, openReport } = useStore();
 
   const depts = useMemo(() => {

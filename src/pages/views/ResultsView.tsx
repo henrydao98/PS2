@@ -5,7 +5,15 @@ import { IconArrowRight, IconCheck, IconChevronDown } from '../../components/Ico
 import { EASE, Reveal, Stagger } from '../../components/Motion';
 import { RelatedPanel, ResultCard, SourceBadge } from '../../components/ui';
 import { ELSEWHERE_PARKING, OFTEN_PARKING, SRC, TOPIC_INFO, type Doc } from '../../data/content';
+import { useLang } from '../../lib/i18n';
 import { hiddenFor, type Resolution } from '../../lib/search';
+
+const WASTE_TOPICS = ['Waste', 'Household waste', 'Bulky waste', 'Garden waste', 'Hazardous waste', 'Drop-off points'];
+const OFTEN_WASTE = [
+  { q: 'Book a bulky waste pickup', to: '/result/bulky-pickup', hint: 'Most asked today' },
+  { q: 'Where is the nearest drop-off point?', to: 'where is the nearest waste drop-off point?' },
+  { q: 'And the fridge? Is that bulky waste too?', to: 'fridge' },
+];
 
 type R = Extract<Resolution, { kind: 'results' } | { kind: 'topics' }>;
 
@@ -22,6 +30,7 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
   const [showHidden, setShowHidden] = useState(false);
   const [topic, setTopic] = useState<string>('All');
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const { t } = useLang();
   const isTopics = res.kind === 'topics';
   const via = res.kind === 'results' ? res.via : undefined;
   const sources = res.kind === 'results' ? res.sources : 6;
@@ -34,19 +43,21 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
   }, [all]);
   const list = topic === 'All' ? all : all.filter((d) => d.topic === topic);
   const isParking = all.some((d) => d.topic === 'Parking');
+  const isWaste = all.length > 0 && all.every((d) => WASTE_TOPICS.includes(d.topic));
+  const word = topic !== 'All' ? TOPIC_INFO[topic]?.word : undefined;
 
   return (
     <>
       {via && (
         <Reveal delay={0.04}>
           <div className="callout callout--warning callout--strip" style={{ marginTop: 'var(--space-2)' }}>
-            <span className="callout__label">SEARCHED AS</span>
+            <span className="callout__label">{t('SEARCHED AS')}</span>
             <span>“{via}”</span>
             <IconArrowRight />
             <span className="t-strong">{res.term}</span>
           </div>
           <Link className="link" to={`/search?q=${encodeURIComponent(via)}&literal=1`} style={{ display: 'inline-block', marginTop: 'var(--space-1)', fontSize: 'var(--text-sm)' }}>
-            Not what you meant?
+            {t('Not what you meant?')}
           </Link>
         </Reveal>
       )}
@@ -55,13 +66,13 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
         <div style={{ marginTop: 'var(--space-2)' }}>
           <p className="row t-meta" style={{ color: 'var(--ink-600)' }}>
             <span>
-              {list.length} {list.length === 1 ? 'result' : 'results'} for “{res.term}”
+              {list.length} {list.length === 1 ? t('result') : t('results')} {t('for')} “{res.term}”
             </span>
             {!isTopics && (
               <>
                 <span aria-hidden>·</span>
                 <button type="button" className="link link--green" aria-expanded={sourcesOpen} onClick={() => setSourcesOpen((v) => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-0-5)' }}>
-                  searched {sources} sources <IconChevronDown style={{ transform: sourcesOpen ? 'rotate(180deg)' : undefined, transition: 'transform var(--dur-base) var(--ease-out)' }} />
+                  {t('searched')} {sources} {t('sources')} <IconChevronDown style={{ transform: sourcesOpen ? 'rotate(180deg)' : undefined, transition: 'transform var(--dur-base) var(--ease-out)' }} />
                 </button>
               </>
             )}
@@ -88,28 +99,47 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
               <span className={`checkbox${showHidden ? ' is-on' : ''}`} style={{ width: 'var(--space-2)', height: 'var(--space-2)', borderRadius: 2 }} aria-hidden>
                 <IconCheck size={12} />
               </span>
-              Also show outdated and not verified information
+              {t('Also show outdated and not verified information')}
             </label>
           )}
         </div>
       </Reveal>
+
+      {isTopics && (
+        <Reveal delay={0.1}>
+          <div className="broad" role="note">
+            <strong>
+              “{res.term}” {t('is a broad word.')}
+            </strong>{' '}
+            {t('It is used in')} {topics.length} {t('topics. Pick the topic on the left that fits the question — each topic shows its official word.')}
+          </div>
+        </Reveal>
+      )}
 
       <div className="grid-results">
         <Reveal delay={0.12} as="aside">
           <nav aria-label="Filter by topic" className="facets">
             <button type="button" className={`facet${topic === 'All' ? ' is-active' : ''}`} onClick={() => setTopic('All')}>
               <span className="facet__name" style={{ paddingLeft: topic === 'All' ? 'var(--space-1)' : 0 }}>
-                All results
+                {t('All results')}
               </span>
               <span className="facet__count">{all.length}</span>
             </button>
-            {topics.map(([t, n]) => (
-              <button key={t} type="button" className={`facet${topic === t ? ' is-active' : ''}`} onClick={() => setTopic(t)}>
-                <span className="facet__name" style={{ paddingLeft: topic === t ? 'var(--space-1)' : 0 }}>
-                  {t}
+            {topics.map(([tp, n]) => (
+              <button key={tp} type="button" className={`facet${topic === tp ? ' is-active' : ''}`} onClick={() => setTopic(tp)}>
+                <span className="facet__name" style={{ paddingLeft: topic === tp ? 'var(--space-1)' : 0 }}>
+                  {t(tp)}
                 </span>
                 <span className="facet__count">{n}</span>
-                <span className="facet__desc">{TOPIC_INFO[t]?.desc}</span>
+                <span className="facet__desc">
+                  {t(TOPIC_INFO[tp]?.desc ?? '')}
+                  {TOPIC_INFO[tp]?.word && isTopics && (
+                    <>
+                      {' · '}
+                      <em className="facet__word">{TOPIC_INFO[tp].word}</em>
+                    </>
+                  )}
+                </span>
               </button>
             ))}
             {isParking && !isTopics && (
@@ -127,6 +157,15 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
 
         <LayoutGroup>
           <Stagger className="stack-2" delay={0.16} key={topic + String(showHidden)}>
+            {word && (
+              <div className="official-word">
+                <span className="t-meta">{t('Official word for this topic')}</span>
+                <strong>{word}</strong>
+                <Link className="btn btn--secondary btn--sm" to={`/search?q=${encodeURIComponent(word)}`}>
+                  {t('Search for')} “{word}” <IconArrowRight />
+                </Link>
+              </div>
+            )}
             {list.map((d) => (
               <ResultCard key={d.id} doc={d} showTopic={isTopics} />
             ))}
@@ -136,17 +175,25 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
         <div>
           {isTopics ? (
             <RelatedPanel
-              title="People often search this instead"
-              items={[
-                { q: 'parking permit', to: 'parking permit' },
-                { q: 'environmental permit', to: 'environmental permit' },
-                { q: 'evenementenvergunning', to: '/result/events-permit' },
-              ]}
+              title={t('People often search this instead')}
+              items={
+                isWaste
+                  ? [
+                      { q: 'grofvuil', to: 'grofvuil', hint: 'bulky waste' },
+                      { q: 'afvalbrengstation', to: 'where is the nearest waste drop-off point?' },
+                      { q: 'huisvuil', to: 'huisvuil' },
+                    ]
+                  : [
+                      { q: 'parking permit', to: 'parking permit' },
+                      { q: 'environmental permit', to: 'environmental permit' },
+                      { q: 'evenementenvergunning', to: '/result/events-permit' },
+                    ]
+              }
               footer="Add what you were looking for."
               footerQuery={query}
             />
           ) : (
-            <RelatedPanel title="Often needed with this" items={isParking ? OFTEN_PARKING : [{ q: 'Most asked today', to: '/' }]} footer="Add what you were looking for." footerQuery={query} />
+            <RelatedPanel title={t('Often needed with this')} items={isParking ? OFTEN_PARKING : isWaste ? OFTEN_WASTE : [{ q: t('Most asked today'), to: '/' }]} footer="Add what you were looking for." footerQuery={query} />
           )}
         </div>
       </div>

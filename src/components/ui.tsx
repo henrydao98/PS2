@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import type { Doc, Related, Source } from '../data/content';
 import { toHref } from '../lib/search';
+import { useLang } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { EASE, Item } from './Motion';
 import { IconBook, IconChat, IconChevron, IconExternal, IconGlobe, IconPin } from './Icons';
@@ -63,6 +64,7 @@ export function ResultCard({ doc, showTopic = false }: { doc: Doc; showTopic?: b
 
 export function RelatedPanel({ title, items, footer = 'Add a question that is missing.', footerQuery }: { title: string; items: Related[]; footer?: string; footerQuery?: string }) {
   const { openReport } = useStore();
+  const { t } = useLang();
   return (
     <motion.aside
       className="panel"
@@ -86,7 +88,7 @@ export function RelatedPanel({ title, items, footer = 'Add a question that is mi
         </Link>
       ))}
       <button type="button" className="panel__foot" onClick={() => openReport({ title: footer === 'Add a question that is missing.' ? 'Missing question' : 'Missing information', query: footerQuery })}>
-        {footer}
+        {t(footer)}
       </button>
     </motion.aside>
   );

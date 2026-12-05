@@ -2,7 +2,8 @@ import { DOCS, type Doc } from '../data/content';
 
 export type Resolution =
   | { kind: 'answer'; id: string }
-  | { kind: 'flow'; id: string }
+  | { kind: 'flow'; id: string; via?: string; term?: string }
+  | { kind: 'map'; id: string }
   | { kind: 'results'; term: string; docs: Doc[]; sources: number; via?: string }
   | { kind: 'topics'; term: string; docs: Doc[] }
   | { kind: 'nomatch'; term: string; mode: 'didyoumean' | 'nothing-written'; suggestions: Suggestion[]; asked: Asked[]; team?: string }
@@ -21,6 +22,10 @@ const norm = (s: string) =>
     .trim();
 
 const has = (q: string, ...words: string[]) => words.some((w) => q.includes(w));
+/** Whole-word match, for short words that hide inside others ("fell" in "felling"). */
+const hasWord = (q: string, ...words: string[]) => words.some((w) => new RegExp(`(^|\\s)${w}(\\s|$)`).test(q));
+
+const WASTE_DOCS = ['household-waste', 'waste-fine', 'bulky-pickup', 'bulky-kb', 'house-clearance', 'garden-waste', 'hazardous-waste', 'bulky-dropoff', 'dropoff-points'];
 
 const PARKING_IDS = [
   'apply-parking-permit',
@@ -35,6 +40,73 @@ const PARKING_IDS = [
 export function resolve(raw: string): Resolution {
   const q = norm(raw);
   if (!q) return { kind: 'empty' };
+
+  // Scenario 3 · help at home through the Wmo
+  if (
+    has(q, 'stairs', 'stairlift', 'traplift', 'help at home', 'hulp thuis', 'household help', 'huishoudelijke hulp', 'lives alone', 'woont alleen', 'de trap', 'can the municipality help', 'kan de gemeente helpen') ||
+    hasWord(q, 'wmo', 'fell')
+  ) {
+    return { kind: 'answer', id: 'wmo-help' };
+  }
+
+  // Scenario 1 · their words for a tree felling permit → guided narrowing
+  const tree = has(q, 'tree', 'boom', 'bomen');
+  if (has(q, 'kapvergunning', 'tree felling', 'felling permit')) return { kind: 'flow', id: 'tree' };
+  if (tree && has(q, 'protected', 'beschermd', 'map', 'kaart', 'where')) return { kind: 'results', term: 'beschermde bomen', docs: docsBy(['protected-trees-map', 'tree-felling', 'tree-kb']), sources: 6 };
+  if (tree && has(q, 'chop', 'cut', 'remove', 'kappen', 'kap ', 'weghalen', 'rooien', 'down', 'get rid', 'felling') ) {
+    return { kind: 'flow', id: 'tree', via: 'chop down a tree', term: 'kapvergunning (tree felling permit)' };
+  }
+
+  // Questions about a place or an area → answer on a map
+  if (has(q, 'drop-off', 'dropoff', 'drop off', 'afvalbrengstation', 'brengstation', 'recycling centre', 'recycling center')) return { kind: 'map', id: 'dropoff' };
+  if (has(q, 'library', 'bibliotheek')) return { kind: 'map', id: 'library' };
+  if (has(q, 'toilet', ' wc')) return { kind: 'map', id: 'toilet' };
+  if (has(q, 'swimming', 'zwembad', 'pool')) return { kind: 'map', id: 'pool' };
+  if (has(q, 'district office', 'stadsdeelkantoor', 'town hall', 'city hall', 'stadhuis')) return { kind: 'map', id: 'office' };
+  if (has(q, 'hospital', 'ziekenhuis', 'ggd')) return { kind: 'map', id: 'hospital' };
+  if (has(q, 'parking garage', 'parkeergarage', 'car park')) return { kind: 'map', id: 'garage' };
+  if (has(q, 'fireworks', 'vuurwerk')) return { kind: 'map', id: 'fireworks' };
+  if (has(q, 'camera')) return { kind: 'map', id: 'camera' };
+  if (has(q, 'monument', 'heritage', 'erfgoed', 'stadsgezicht')) return { kind: 'map', id: 'heritage' };
+  if (has(q, 'groundwater', 'grondwater', 'soil', 'bodem', 'underground', 'ondergrond')) return { kind: 'map', id: 'soil' };
+
+  // Scenario 2 · clearing out a flat
+  if (has(q, 'fridge', 'koelkast', 'freezer', 'vriezer', 'witgoed', 'washing machine')) {
+    return {
+      kind: 'nomatch',
+      term: raw,
+      mode: 'nothing-written',
+      suggestions: [],
+      asked: [{ q: 'How do I book a bulky waste pickup?', meta: 'Answered · Bulky waste · updated 3 November 2026', to: '/result/bulky-pickup' }],
+      team: 'Team Afval · ext. 4520 · Mon–Fri 8–17',
+    };
+  }
+  if (has(q, 'furniture', 'meubel', 'take away', 'clear out', 'clearing out', 'leeghalen', 'spullen ophalen') && !has(q, 'bulky', 'grofvuil')) {
+    return {
+      kind: 'nomatch',
+      term: raw,
+      mode: 'didyoumean',
+      suggestions: [
+        { word: 'waste', desc: 'all waste topics: bins, bulky waste, drop-off points', to: 'waste' },
+        { word: 'moving house', desc: 'registering at a new address', to: '/result/register-tenant' },
+        { word: 'second-hand shop', desc: 'good furniture collected for free, not by the municipality', to: '/result/house-clearance' },
+      ],
+      asked: [
+        { q: 'Can I put an old cupboard next to the container?', meta: 'Answered · Household waste · updated 19 May 2026', to: '/result/waste-fine' },
+        { q: 'Who empties a home after someone moves to a care home?', meta: 'Answered · External · updated 2 January 2026', to: '/result/house-clearance' },
+        { q: 'Can my mother get help with the move?', meta: 'Answered · Care · updated 6 October 2026', to: '/result/wmo-support' },
+      ],
+    };
+  }
+  if (['waste', 'afval', 'rubbish', 'garbage', 'trash', 'vuil'].includes(q)) {
+    return { kind: 'topics', term: raw, docs: docsBy(WASTE_DOCS) };
+  }
+  if (has(q, 'grofvuil', 'grof vuil', 'bulky', 'sofa', 'mattress', 'matras')) {
+    return { kind: 'results', term: 'grofvuil', docs: docsBy(['bulky-pickup', 'bulky-dropoff', 'bulky-kb', 'dropoff-points', 'house-clearance']), sources: 6 };
+  }
+  if (has(q, 'huisvuil', 'collection day', 'ophaaldag', 'wheelie bin', 'minicontainer')) {
+    return { kind: 'results', term: 'huisvuil', docs: docsBy(['household-waste', 'waste-fine', 'bulky-pickup']), sources: 6 };
+  }
 
   // Guided flows (frames 1.x, 2.x, 3.x)
   if (has(q, 'rent out a room', 'kamer verhuren', 'kamerbewoning', 'room rental')) return { kind: 'flow', id: 'room' };
@@ -80,7 +152,7 @@ export function resolve(raw: string): Resolution {
 
   // Word lands in several topics (0.6)
   if (q === 'permit' || q === 'vergunning' || q === 'permits') {
-    return { kind: 'topics', term: raw, docs: docsBy(['dormer', 'apply-parking-permit', 'events-permit', 'terrace-permit', 'environmental-permit', 'housing-permit', 'conversion-permit']) };
+    return { kind: 'topics', term: raw, docs: docsBy(['dormer', 'apply-parking-permit', 'events-permit', 'terrace-permit', 'environmental-permit', 'tree-felling', 'housing-permit', 'conversion-permit']) };
   }
 
   // Loose keyword match across all docs

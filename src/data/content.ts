@@ -16,7 +16,30 @@ export const SRC = {
   ext: { kind: 'external', label: 'External' } as Source,
 };
 
-export type Topic = 'Building' | 'Parking' | 'Business' | 'Events' | 'Housing' | 'Mobility' | 'Objections';
+export type Topic =
+  | 'Building'
+  | 'Parking'
+  | 'Business'
+  | 'Events'
+  | 'Housing'
+  | 'Mobility'
+  | 'Objections'
+  | 'Trees'
+  | 'Care'
+  | 'Household waste'
+  | 'Bulky waste'
+  | 'Garden waste'
+  | 'Hazardous waste'
+  | 'Drop-off points';
+
+/** A map shown with a document ("Data detail"): which WebGIS layers, where. */
+export interface DocMap {
+  layers: string[];
+  center: [number, number];
+  zoom: number;
+  caption: string;
+  pin?: string;
+}
 
 export interface Doc {
   id: string;
@@ -32,7 +55,13 @@ export interface Doc {
   documents?: { type: string; title: string; meta: string }[];
   history?: { date: string; text: string }[];
   warning?: { title: string; text: string; linkTo?: string; linkLabel?: string };
+  map?: DocMap;
+  /** Questions this page does not answer yet — used to nudge a report (research T5). */
+  missing?: string;
 }
+
+/** Example address used in the demo (Statenkwartier, a protected cityscape with protected tree rows). */
+export const EXAMPLE_ADDRESS = { label: 'Voorbeeldstraat 1, Statenkwartier', lngLat: [4.27395, 52.09335] as [number, number] };
 
 export const DOCS: Doc[] = [
   {
@@ -95,6 +124,7 @@ export const DOCS: Doc[] = [
     updated: '11 October 2026',
     body: ['An interactive map of all paid parking zones, their hours, and the public charging points in each zone.'],
     documents: [{ type: 'MAP', title: 'WebGIS layer: parking zones', meta: 'Updated weekly · 11 October 2026' }],
+    map: { layers: ['parking-permit', 'parking-paid'], center: [4.305, 52.08], zoom: 12.6, caption: 'Parking permit areas (solid) and paid parking areas for visitors (dashed). Click an area for its hours.' },
   },
   {
     id: 'rivierenbuurt',
@@ -343,6 +373,266 @@ export const DOCS: Doc[] = [
     updated: '19 May 2026',
     body: ['The municipality decides on an objection within 6 weeks. When an independent advisory committee hears the case, this is 12 weeks. Both can be extended once by 6 weeks.'],
   },
+  /* ---- Trees (scenario 1) ------------------------------------------------ */
+  {
+    id: 'tree-felling',
+    title: 'Cutting down a tree: when do you need a permit? (kapvergunning)',
+    source: SRC.web,
+    path: 'denhaag.nl › bomen › kapvergunning',
+    desc: 'A tree with a trunk of 20 cm or more always needs a permit. In a protected area this starts at 10 cm. After felling there is usually a duty to replant.',
+    topic: 'Trees',
+    updated: '14 March 2026',
+    body: [
+      'Since 1 January 2024 the tree rules are part of the omgevingsplan (Environment Act). You need an environmental permit for felling (kapvergunning) for any tree with a trunk of 20 cm or more, measured at 1.30 m above the ground. This applies in front and back gardens.',
+      'In a protected area — a protected cityscape, the urban green network (SGH) or along the main tree structure (hoofdboomstructuur) — the permit is needed from 10 cm. The WebGIS shows whether an address is in such an area.',
+      'A permit usually comes with a duty to replant (herplantplicht): a new tree must be planted within 12 months, in the same garden or nearby. Only the owner of the land can apply. A tenant asks the owner first.',
+      'Is the tree a danger right now? Then the owner may remove it straight away and must report it within 5 working days, with photos.',
+    ],
+    documents: [
+      { type: 'PDF', title: 'Omgevingsplan Den Haag · chapter 8 Trees', meta: '14 pages · PDF · 1 January 2024' },
+      { type: 'WEB', title: 'Online application: Omgevingsloket', meta: 'omgevingsloket.nl · DigiD required' },
+      { type: 'MAP', title: 'WebGIS layer: protected trees and green', meta: 'Updated monthly · 2 November 2026' },
+    ],
+    history: [
+      { date: '14 March 2026', text: 'Text about dangerous trees added.' },
+      { date: '1 January 2024', text: 'Environment Act: tree rules moved from the Bomenverordening to the omgevingsplan. Back gardens no longer free up to 30 cm.' },
+      { date: '12 June 2019', text: 'Bomenverordening 2019 adopted.' },
+    ],
+    map: { layers: ['trees', 'green', 'cityscapes'], center: [4.2735, 52.0925], zoom: 15.2, pin: 'Voorbeeldstraat 1', caption: 'Protected trees (main tree structure, dark green), the urban green network (light green) and protected cityscapes (hatched) around the example address.' },
+  },
+  {
+    id: 'tree-felling-2023',
+    title: 'Cutting down a tree before 1 January 2024 (Bomenverordening)',
+    source: SRC.web,
+    path: 'denhaag.nl › archief › bomenverordening-2019',
+    desc: 'Earlier version. A tree in a back garden outside a protected area was free up to a trunk of 30 cm.',
+    topic: 'Trees',
+    status: 'outdated',
+    updated: '12 June 2019',
+    body: [
+      'Under the Bomenverordening 2019 a permit was needed for trees with a trunk of 20 cm or more in front gardens and public space. In back gardens outside a protected area the limit was 30 cm.',
+      'There was no fixed duty to replant; the municipality could add it as a condition.',
+      'Applications made before 1 January 2024 are still handled under these rules.',
+    ],
+    warning: {
+      title: 'Earlier version: replaced on 1 January 2024',
+      text: 'Only use this for applications made before 1 January 2024.',
+      linkTo: '/result/tree-felling',
+      linkLabel: 'See the current rules',
+    },
+  },
+  {
+    id: 'protected-trees-map',
+    title: 'Where the protected trees are (hoofdboomstructuur)',
+    source: SRC.gis,
+    path: 'WebGIS › Groen › Hoofdboomstructuur',
+    desc: 'The main tree structure, the urban green network and protected cityscapes. Shows if an address is in a protected area.',
+    topic: 'Trees',
+    updated: '2 November 2026',
+    body: ['The map shows the rows of trees that belong to the main tree structure of the city, the parks and green areas of the urban green network (SGH), and the protected cityscapes. Inside these areas the stricter tree rules apply.'],
+    documents: [{ type: 'MAP', title: 'WebGIS layer: protected trees', meta: 'Gemeente Den Haag open data · 374 tree rows' }],
+    map: { layers: ['trees', 'green', 'cityscapes'], center: [4.29, 52.085], zoom: 13.2, caption: 'All 374 protected tree rows, the green network and the protected cityscapes.' },
+  },
+  {
+    id: 'tree-kb',
+    title: 'Handling a question about cutting down a tree',
+    source: SRC.kb,
+    path: 'KCC work instruction · Green § 4',
+    desc: 'Ask four things: the address, front or back garden, how thick the trunk is, and who owns the land.',
+    topic: 'Trees',
+    updated: '9 September 2026',
+    body: [
+      'Ask for the address and check it in the WebGIS: is it in a protected cityscape, the green network or along the main tree structure? Then ask if the tree is in the front or back garden, how thick the trunk is at 1.30 m, and whether the caller owns the land.',
+      'Tip: callers rarely know the diameter. Ask them to measure around the trunk: 63 cm around is about 20 cm thick.',
+    ],
+  },
+  {
+    id: 'replanting',
+    title: 'Duty to replant after felling (herplantplicht)',
+    source: SRC.web,
+    path: 'denhaag.nl › bomen › herplanten',
+    desc: 'A new tree within 12 months, in the same place or nearby. What counts as a new tree.',
+    topic: 'Trees',
+    updated: '14 March 2026',
+    body: ['When the permit says so, a new tree must be planted within 12 months. It must be at least 2.5 m high when planted. If there is no room, the owner pays into the green fund instead.'],
+  },
+  {
+    id: 'tree-roots-tiles',
+    title: 'Roots of a street tree lifting the pavement',
+    source: SRC.web,
+    path: 'denhaag.nl › melden › openbare-ruimte',
+    desc: 'Is it a tree in the street, not in the garden? Report it in the MijnDenHaag app. The municipality fixes it.',
+    topic: 'Trees',
+    updated: '4 July 2026',
+    body: ['Trees in the street belong to the municipality. Report lifted tiles or roots through the MijnDenHaag app or on denhaag.nl. The caller must not cut roots of a street tree themselves.'],
+  },
+
+  /* ---- Waste (scenario 2) ------------------------------------------------- */
+  {
+    id: 'bulky-pickup',
+    title: 'Book a bulky waste pickup (grofvuil ophalen)',
+    source: SRC.web,
+    path: 'denhaag.nl › afval › grofvuil-laten-ophalen',
+    desc: 'Book online or call 14070. Pickup is free, up to 2 m³ each time, on the fixed day for your area.',
+    topic: 'Bulky waste',
+    updated: '3 November 2026',
+    body: [
+      'Residents book a bulky waste pickup online with DigiD, or by phone on 14070. The pickup is free, up to 2 m³ each time, and happens on the fixed pickup day for the collection area. Put the waste outside before 07:30 on that day, not the evening before.',
+      'What can go: furniture (sofa, chairs, tables, cupboards), mattresses and bed bases, carpet and rugs, bicycles, garden furniture, and wood in pieces no longer than 1.5 m.',
+      'At the end of the month it is often busy because many people move. The first free day can then be 2 to 3 weeks away. Bringing it to a drop-off point is always possible.',
+    ],
+    documents: [
+      { type: 'WEB', title: 'Online booking form', meta: 'denhaag.nl · DigiD required' },
+      { type: 'MAP', title: 'WebGIS layer: collection areas and pickup days', meta: 'Updated monthly' },
+    ],
+    history: [{ date: '3 November 2026', text: 'Maximum per pickup changed from 3 m³ to 2 m³.' }],
+    map: { layers: ['waste-areas', 'dropoff'], center: [4.3, 52.07], zoom: 11.6, caption: 'Collection areas with their pickup day, and the 3 drop-off points.' },
+    missing: 'Fridges, freezers and other electrical appliances are not mentioned on this page.',
+  },
+  {
+    id: 'bulky-dropoff',
+    title: 'Bring bulky waste to a drop-off point (afvalbrengstation)',
+    source: SRC.web,
+    path: 'denhaag.nl › afval › afvalbrengstations',
+    desc: 'Free for residents with a Den Haag ID. Three drop-off points, open Monday to Saturday.',
+    topic: 'Drop-off points',
+    updated: '3 November 2026',
+    body: ['Residents can bring bulky waste for free to one of the three drop-off points. Bring ID and proof of address. A van is allowed; a trailer longer than 3 m is not.'],
+    map: { layers: ['dropoff'], center: [4.29, 52.06], zoom: 12, caption: 'The three drop-off points (afvalbrengstations) of Den Haag.' },
+  },
+  {
+    id: 'dropoff-points',
+    title: 'Where the waste drop-off points are',
+    source: SRC.gis,
+    path: 'WebGIS › Afval › Afvalbrengstations',
+    desc: 'De Werf, Uitenhagestraat and Binckhorst, with opening hours.',
+    topic: 'Drop-off points',
+    updated: '11 October 2026',
+    body: ['The map shows the three drop-off points with their opening hours and how to get there.'],
+    map: { layers: ['dropoff', 'waste-areas'], center: [4.29, 52.06], zoom: 12, caption: 'Drop-off points and collection areas.' },
+  },
+  {
+    id: 'bulky-kb',
+    title: 'Handling a bulky waste question',
+    source: SRC.kb,
+    path: 'KCC work instruction · Waste § 2',
+    desc: 'Book in the system while the caller is on the line. Check the collection area first.',
+    topic: 'Bulky waste',
+    updated: '3 November 2026',
+    body: ['Look up the collection area of the address, then book the pickup in the system while the caller is on the line. Tell the caller the day and the 07:30 rule. A clearance after a move or death is still a normal pickup; for more than 2 m³ book twice.'],
+  },
+  {
+    id: 'household-waste',
+    title: 'Household waste and collection days (huisvuil)',
+    source: SRC.web,
+    path: 'denhaag.nl › afval › ophaaldagen',
+    desc: 'Wheelie bins or underground containers, depending on the street. See the day for your address.',
+    topic: 'Household waste',
+    updated: '3 November 2026',
+    body: ['In most streets residual waste goes in a wheelie bin (minicontainer) that is emptied every week. In the centre, Laak and Escamp many streets use underground containers.'],
+    map: { layers: ['waste-areas'], center: [4.3, 52.07], zoom: 11.6, caption: 'Collection areas and how residual waste is collected.' },
+  },
+  {
+    id: 'waste-fine',
+    title: 'Fine for putting waste out at the wrong time',
+    source: SRC.web,
+    path: 'denhaag.nl › afval › boetes',
+    desc: 'Bags next to a container or bulky waste outside without a booking can be fined.',
+    topic: 'Household waste',
+    updated: '19 May 2026',
+    body: ['Waste next to a container, or bulky waste on the street without a booking, can lead to a fine. The caller can object within 6 weeks.'],
+  },
+  {
+    id: 'garden-waste',
+    title: 'Garden waste (groenafval)',
+    source: SRC.web,
+    path: 'denhaag.nl › afval › groenafval',
+    desc: 'Small amounts in the green bin. Branches and large amounts to a drop-off point.',
+    topic: 'Garden waste',
+    updated: '4 July 2026',
+    body: ['Leaves and small garden waste go in the green bin where there is one. Branches and large amounts go to a drop-off point. A cut-down tree is bulky garden waste.'],
+  },
+  {
+    id: 'hazardous-waste',
+    title: 'Small hazardous waste (klein chemisch afval)',
+    source: SRC.web,
+    path: 'denhaag.nl › afval › klein-chemisch-afval',
+    desc: 'Paint, batteries, chemicals: only at a drop-off point, never with the bulky waste.',
+    topic: 'Hazardous waste',
+    updated: '4 July 2026',
+    body: ['Paint, batteries, medicines and cleaning chemicals are hazardous waste. Bring them to a drop-off point in their own packaging.'],
+  },
+  {
+    id: 'house-clearance',
+    title: 'Clearing a home: second-hand shops and house clearance',
+    source: SRC.ext,
+    path: 'Kringloop Den Haag · Stichting Opruimhulp',
+    desc: 'Good furniture can go to a second-hand shop that collects it for free. Not the municipality.',
+    topic: 'Bulky waste',
+    updated: '2 January 2026',
+    body: ['Second-hand shops (kringloopwinkels) collect usable furniture for free. For a full clearance there are paid house clearance companies. This is not arranged by the municipality.'],
+  },
+
+  /* ---- Care (scenario 3) -------------------------------------------------- */
+  {
+    id: 'wmo-support',
+    title: 'Support at home through the Wmo',
+    source: SRC.web,
+    path: 'denhaag.nl › zorg › wmo',
+    desc: 'Help to keep living at home: stairlift, home adjustments, household help, transport.',
+    topic: 'Care',
+    updated: '6 October 2026',
+    body: [
+      'Through the Social Support Act (Wmo) the municipality helps people who can no longer manage at home by themselves. Examples are a stairlift or other home adjustment, help in the household, a wheelchair or transport.',
+      'It starts with a report (melding) by phone or online. Within 6 weeks a Wmo consultant talks with the person, often at home: the kitchen-table talk (keukentafelgesprek). Family may join. Then the municipality decides.',
+      'For most support a monthly personal contribution (eigen bijdrage) is charged by the CAK.',
+    ],
+    documents: [
+      { type: 'WEB', title: 'Report a Wmo request online', meta: 'denhaag.nl · DigiD or by phone 14070' },
+      { type: 'PDF', title: 'Verordening maatschappelijke ondersteuning Den Haag 2026', meta: '22 pages · PDF · 1 January 2026' },
+    ],
+    history: [{ date: '1 January 2026', text: 'New ordinance; personal contribution raised to €21.80.' }],
+  },
+  {
+    id: 'wmo-kb',
+    title: 'Handling a Wmo report (melding) by phone',
+    source: SRC.kb,
+    path: 'KCC work instruction · Zorg & Welzijn § 1',
+    desc: 'Take the report on the phone. A family member may call for someone else.',
+    topic: 'Care',
+    updated: '6 October 2026',
+    body: ['A child or other family member may make the report for someone else. Note the name, address and phone number of the person who needs help, and what is hard for them. The Wmo team calls back within 5 working days to plan the talk.'],
+  },
+  {
+    id: 'wmo-contribution',
+    title: 'Personal contribution for Wmo support (eigen bijdrage)',
+    source: SRC.web,
+    path: 'denhaag.nl › zorg › wmo › eigen-bijdrage',
+    desc: 'A fixed amount per month, collected by the CAK. Not for everyone.',
+    topic: 'Care',
+    updated: '3 January 2024',
+    body: ['For most Wmo support you pay a personal contribution of €20.60 per month. The CAK collects it. Some people pay nothing, for example with a low income and a home adjustment only.'],
+  },
+  {
+    id: 'cak',
+    title: 'Letters from the CAK',
+    source: SRC.ext,
+    path: 'CAK · hetcak.nl',
+    desc: 'The CAK works out and collects the personal contribution. Questions about the letter go to the CAK.',
+    topic: 'Care',
+    updated: '2 January 2026',
+    body: ['The CAK sends a letter with the amount and collects it every 4 weeks. Questions about the amount on the letter go to the CAK, not the municipality.'],
+  },
+  {
+    id: 'stairlift',
+    title: 'Stairlift and home adjustments (woonvoorziening)',
+    source: SRC.web,
+    path: 'denhaag.nl › zorg › wmo › woonvoorziening',
+    desc: 'When a stairlift is possible, and when moving to a ground-floor home is advised instead.',
+    topic: 'Care',
+    updated: '6 October 2026',
+    body: ['A stairlift is a home adjustment (woonvoorziening). Sometimes moving to a ground-floor home is the better solution; the consultant discusses this during the kitchen-table talk.'],
+  },
 ];
 
 export const docById = (id: string) => DOCS.find((d) => d.id === id);
@@ -368,6 +658,8 @@ export interface Answer {
     rows: { source: Source; value: string; updated: string; note: string; docId?: string }[];
     script: string;
   };
+  /** Dutch version of the parts the caller hears (shown when the screen is in Dutch). */
+  nl?: Pick<Answer, 'crumb' | 'official' | 'simple' | 'related'> & { conflict?: Answer['conflict']; current?: string };
 }
 
 export const ANSWERS: Record<string, Answer> = {
@@ -470,6 +762,63 @@ export const ANSWERS: Record<string, Answer> = {
       { q: 'What if the deadline has passed?', to: 'objection deadline passed' },
     ],
   },
+  'wmo-help': {
+    id: 'wmo-help',
+    crumb: 'help at home (Wmo)',
+    official: {
+      headline: 'Yes. Through the {{Wmo}} the municipality can provide support so he can keep living at home, such as a stairlift.',
+      body: 'Social Support Act ({{Wmo}}) 2015, Article 2.3.2: after a [[melding]] the municipality investigates within 6 weeks, in a [[keukentafelgesprek]], which [[maatwerkvoorziening]] is needed, for example a [[woonvoorziening]] such as a stairlift, or household help. For most provisions an [[eigen-bijdrage]] is charged by the {{CAK}}.',
+      conditions: ['Lives in Den Haag (registered in the BRP)', 'Cannot manage at home without help, also not with help from family or neighbours', 'The report can be made by a family member'],
+    },
+    simple: {
+      headline: 'Yes, the municipality can help your father so he can stay at home.',
+      body: 'For example with a stairlift or help in the house. First you call the municipality or fill in a form. Then someone comes to talk with him at home. He may have to pay a small amount every month.',
+    },
+    source: { source: SRC.kb, ref: 'KCC work instruction Zorg & Welzijn § 1.2', team: 'Wmo team' },
+    updated: '6 October 2026',
+    current: 'Still current',
+    procedureId: 'wmo-support',
+    related: [
+      { q: 'Can I make the report for my father?', to: '/result/wmo-kb', hint: 'most looked at next' },
+      { q: 'What is the letter from the CAK about?', to: '/result/cak' },
+      { q: 'Can he get a disabled parking card?', to: '/result/disabled-parking' },
+    ],
+    conflict: {
+      title: 'Two sources disagree about the personal contribution',
+      rows: [
+        { source: SRC.kb, value: '€21.80 per month', updated: 'updated 6 Oct 2026', note: 'Kennisbank, 2026 amount' },
+        { source: SRC.web, value: '€20.60 per month', updated: 'updated 3 Jan 2024', note: 'Open this version', docId: 'wmo-contribution' },
+      ],
+      script:
+        '“He pays a small amount per month for most support. The amount is being checked right now — the newest information says €21.80 per month. The CAK will send a letter with the exact amount.”',
+    },
+    nl: {
+      crumb: 'hulp thuis (Wmo)',
+      official: {
+        headline: 'Ja. Via de {{Wmo}} kan de gemeente ondersteuning geven zodat hij thuis kan blijven wonen, zoals een traplift.',
+        body: 'Wet maatschappelijke ondersteuning ({{Wmo}}) 2015, artikel 2.3.2: na een [[melding]] onderzoekt de gemeente binnen 6 weken in een [[keukentafelgesprek]] welke [[maatwerkvoorziening]] nodig is, bijvoorbeeld een [[woonvoorziening]] zoals een traplift, of hulp bij het huishouden. Voor de meeste voorzieningen int het {{CAK}} een [[eigen-bijdrage]].',
+        conditions: ['Woont in Den Haag (ingeschreven in de BRP)', 'Redt het thuis niet zonder hulp, ook niet met hulp van familie of buren', 'Een familielid mag de melding doen'],
+      },
+      simple: {
+        headline: 'Ja, de gemeente kan uw vader helpen zodat hij thuis kan blijven wonen.',
+        body: 'Bijvoorbeeld met een traplift of hulp in huis. Eerst belt u de gemeente of vult u een formulier in. Daarna komt iemand bij hem thuis praten. Hij betaalt misschien elke maand een klein bedrag.',
+      },
+      related: [
+        { q: 'Mag ik de melding doen voor mijn vader?', to: '/result/wmo-kb', hint: 'hierna vaak bekeken' },
+        { q: 'Waar gaat de brief van het CAK over?', to: '/result/cak' },
+        { q: 'Kan hij een gehandicaptenparkeerkaart krijgen?', to: '/result/disabled-parking' },
+      ],
+      conflict: {
+        title: 'Twee bronnen zeggen iets anders over de eigen bijdrage',
+        rows: [
+          { source: SRC.kb, value: '€21,80 per maand', updated: 'bijgewerkt 6 okt 2026', note: 'Kennisbank, bedrag 2026' },
+          { source: SRC.web, value: '€20,60 per maand', updated: 'bijgewerkt 3 jan 2024', note: 'Open deze versie', docId: 'wmo-contribution' },
+        ],
+        script: '“Voor de meeste hulp betaalt hij een klein bedrag per maand. Het bedrag wordt nu gecontroleerd — volgens de nieuwste informatie is het €21,80 per maand. Het CAK stuurt een brief met het precieze bedrag.”',
+      },
+      current: 'Nog actueel',
+    },
+  },
 };
 
 /* Terms that can be explained on hover/click */
@@ -480,31 +829,85 @@ export const TERMS: Record<string, { word: string; plain: string; also: string[]
     also: ['without a permit', 'can I just build that', 'no paperwork needed'],
     others: ['Rotterdam: vergunningvrij bouwen', 'Utrecht: bouwen zonder omgevingsvergunning'],
   },
+  herplantplicht: {
+    word: 'herplantplicht',
+    plain: 'After cutting down the tree, they must plant a new tree. Within 12 months, in the same garden or close by.',
+    also: ['duty to replant', 'plant a new tree', 'replacement tree'],
+    others: ['Amsterdam: herplantplicht', 'Utrecht: herplantverplichting'],
+  },
+  kapvergunning: {
+    word: 'kapvergunning',
+    plain: 'Permission from the municipality to cut down a tree. Officially it is an environmental permit for felling.',
+    also: ['tree felling permit', 'permit to cut a tree', 'chop down a tree'],
+    others: ['Rotterdam: omgevingsvergunning vellen', 'Utrecht: kapvergunning'],
+  },
+  melding: {
+    word: 'melding',
+    plain: 'The first step: telling the municipality that someone needs help. By phone or with a form.',
+    also: ['report', 'asking for help', 'sign up'],
+    others: ['Rotterdam: Wmo-melding', 'Utrecht: aanvraag Wmo'],
+  },
+  keukentafelgesprek: {
+    word: 'keukentafelgesprek',
+    plain: 'A talk at home with someone from the municipality, about what is hard and what would help. Family may join.',
+    also: ['kitchen-table talk', 'home visit', 'intake talk'],
+    others: ['Rotterdam: Wmo-gesprek', 'Amsterdam: onderzoeksgesprek'],
+  },
+  maatwerkvoorziening: {
+    word: 'maatwerkvoorziening',
+    plain: 'Help that is chosen for this one person, like a stairlift or household help.',
+    also: ['custom support', 'personal help', 'care arranged for you'],
+    others: ['Rotterdam: maatwerkvoorziening', 'Utrecht: individuele voorziening'],
+  },
+  woonvoorziening: {
+    word: 'woonvoorziening',
+    plain: 'A change to the home so someone can keep living there, like a stairlift or a ramp.',
+    also: ['home adjustment', 'stairlift', 'adapting the house'],
+    others: ['Rotterdam: woningaanpassing', 'Amsterdam: woonvoorziening'],
+  },
+  'eigen-bijdrage': {
+    word: 'eigen bijdrage',
+    plain: 'A small amount the person pays every month for the help. The CAK sends the letter and collects it.',
+    also: ['personal contribution', 'what you pay yourself', 'monthly fee'],
+    others: ['Landelijk: abonnementstarief Wmo'],
+  },
 };
 
 /* ---------------------------------------------------------------------------
    Home
    ------------------------------------------------------------------------ */
-export const SUGGESTIONS = [
-  'can I put a dormer on the back of my roof?',
-  'how long does an objection take?',
-  'parking permit',
-  'car sticker for my street',
-  'permit',
-  'thing you need to leave your car overnight',
-  'rent out a room',
+export const SUGGESTIONS: { en: string; nl?: string; to?: string }[] = [
+  { en: 'can I put a dormer on the back of my roof?', nl: 'mag ik een dakkapel op mijn achterdak?' },
+  { en: 'chop down a tree in my garden', nl: 'boom in mijn tuin kappen' },
+  { en: 'how long does an objection take?', nl: 'hoe lang duurt een bezwaar?' },
+  { en: 'parking permit', nl: 'parkeervergunning' },
+  { en: 'grofvuil' },
+  { en: 'where is the nearest waste drop-off point?', nl: 'waar is het dichtstbijzijnde afvalbrengstation?' },
+  { en: 'car sticker for my street' },
+  { en: 'permit', nl: 'vergunning' },
+  { en: 'rent out a room', nl: 'kamer verhuren' },
 ];
 
-export const MOST_ASKED = [
-  { q: 'Can a dormer be built without a permit?', to: 'can I put a dormer on the back of my roof?' },
-  { q: 'Can a second car get a parking permit?', to: 'can a second car get a parking permit?' },
-  { q: 'How long does an objection take?', to: 'how long does an objection take?' },
+export interface MostAsked { q: string; nl?: string; to: string; trend?: string; trendNl?: string }
+
+export const MOST_ASKED: MostAsked[] = [
+  {
+    q: 'How do I book a bulky waste pickup?',
+    nl: 'Hoe laat ik grofvuil ophalen?',
+    to: '/result/bulky-pickup',
+    trend: 'Rising today · end of the month, many people move',
+    trendNl: 'Stijgt vandaag · eind van de maand, veel mensen verhuizen',
+  },
+  { q: 'Can a dormer be built without a permit?', nl: 'Mag een dakkapel zonder vergunning?', to: 'can I put a dormer on the back of my roof?' },
+  { q: 'Can a second car get a parking permit?', nl: 'Krijgt een tweede auto een parkeervergunning?', to: 'can a second car get a parking permit?' },
+  { q: 'How long does an objection take?', nl: 'Hoe lang duurt een bezwaar?', to: 'how long does an objection take?' },
 ];
 
 /* ---------------------------------------------------------------------------
-   Topics (for broad words like "permit")
+   Topics (for broad words like "permit" or "waste")
+   `word` is the official word agents can search with; `parent` groups sub-topics.
    ------------------------------------------------------------------------ */
-export const TOPIC_INFO: Record<string, { desc: string; count: number }> = {
+export const TOPIC_INFO: Record<string, { desc: string; count: number; word?: string; parent?: string }> = {
   Building: { desc: 'dormer, extension, demolition', count: 41 },
   Parking: { desc: 'permits, zones, fines, visitor pass', count: 23 },
   Business: { desc: 'terrace, opening hours, signs', count: 18 },
@@ -512,6 +915,14 @@ export const TOPIC_INFO: Record<string, { desc: string; count: number }> = {
   Housing: { desc: 'room rental, housing permit, registering', count: 9 },
   Mobility: { desc: 'traffic, charging points, parking pressure', count: 1 },
   Objections: { desc: 'deadlines, fines, decisions', count: 4 },
+  Trees: { desc: 'cutting down a tree, replanting, protected trees', count: 6, word: 'kapvergunning' },
+  Care: { desc: 'help at home, Wmo, personal contribution', count: 5, word: 'Wmo' },
+  Waste: { desc: 'bins, bulky waste, drop-off points', count: 9, word: 'afval' },
+  'Household waste': { desc: 'bins, containers, collection days', count: 2, word: 'huisvuil', parent: 'Waste' },
+  'Bulky waste': { desc: 'sofa, mattress, cupboard, clearing a home', count: 3, word: 'grofvuil', parent: 'Waste' },
+  'Garden waste': { desc: 'leaves, branches, green bin', count: 1, word: 'groenafval', parent: 'Waste' },
+  'Hazardous waste': { desc: 'paint, batteries, chemicals', count: 1, word: 'klein chemisch afval', parent: 'Waste' },
+  'Drop-off points': { desc: 'bring it yourself, opening hours', count: 2, word: 'afvalbrengstation', parent: 'Waste' },
 };
 
 export const ELSEWHERE_PARKING = [
@@ -558,7 +969,29 @@ export const ABBREVIATIONS: Abbr[] = [
     plain: 'The team and the process that grant permits, check that people follow the rules, and act when they don’t.',
     example: '“Melding over een verbouwing zonder vergunning: zet door naar VTH.”',
   },
-  { code: 'Wmo', dept: 'Zorg & Welzijn', full: 'Wet maatschappelijke ondersteuning', en: 'Social Support Act', plain: 'The law that lets the municipality help people live at home, for example with care or aids.' },
+  {
+    code: 'Wmo',
+    dept: 'Zorg & Welzijn',
+    full: 'Wet maatschappelijke ondersteuning',
+    en: 'Social Support Act',
+    plain: 'The law that lets the municipality help people live at home, for example with a stairlift, household help or transport.',
+    example: '“Melding Wmo ontvangen, keukentafelgesprek plannen binnen 6 weken.”',
+  },
+  {
+    code: 'CAK',
+    dept: 'Zorg & Welzijn',
+    full: 'Centraal Administratie Kantoor',
+    en: 'Central Administration Office',
+    plain: 'The national office that works out and collects the personal contribution for Wmo support. It sends the letters about the amount.',
+    example: '“Eigen bijdrage wordt geïnd door het CAK, vragen over de brief naar het CAK.”',
+  },
+  { code: 'Wlz', dept: 'Zorg & Welzijn', full: 'Wet langdurige zorg', en: 'Long-term Care Act', plain: 'The law for people who need care or supervision all day, for example in a care home. Not arranged by the municipality.' },
+  { code: 'PGB', dept: 'Zorg & Welzijn', full: 'Persoonsgebonden budget', en: 'Personal budget', plain: 'Money to arrange the help yourself, instead of help arranged by the municipality.' },
+  { code: 'CIZ', dept: 'Zorg & Welzijn', full: 'Centrum Indicatiestelling Zorg', en: 'Care assessment centre', plain: 'Decides who can get long-term care (Wlz), for example a place in a care home.' },
+  { code: 'ZIN', dept: 'Zorg & Welzijn', full: 'Zorg in natura', en: 'Care in kind', plain: 'Help that the municipality arranges with a care provider, instead of a personal budget.' },
+  { code: 'SVB', dept: 'Zorg & Welzijn', full: 'Sociale Verzekeringsbank', en: 'Social Insurance Bank', plain: 'Pays out the personal budget (PGB) to the carers.' },
+  { code: 'BRP', dept: 'Burgerzaken', full: 'Basisregistratie Personen', en: 'Personal Records Database', plain: 'The register of who lives at which address.' },
+  { code: 'HHT', dept: 'Zorg & Welzijn', full: 'Huishoudelijke Hulp Toelage', en: 'Household help subsidy', plain: 'A cheaper household help scheme, without a Wmo assessment.', confirmed: false },
 ];
 
 /* ---------------------------------------------------------------------------

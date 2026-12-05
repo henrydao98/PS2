@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconCheck, IconCheckCircle, IconChevron, IconChevronDown, IconClock, IconClose, IconPhone, IconWarning } from '../../components/Icons';
+import { IconCheck, IconCheckCircle, IconChevron, IconChevronDown, IconClock, IconPhone, IconWarning } from '../../components/Icons';
 import { EASE, Item, Reveal, Stagger } from '../../components/Motion';
 import { RelatedPanel, Segmented, SourceBadge } from '../../components/ui';
-import { TERMS, type Answer } from '../../data/content';
+import RichText from '../../components/RichText';
+import type { Answer } from '../../data/content';
+import { useLang } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 
 /* Narrowing questions that sit on top of a direct answer ("Narrow this answer · n questions") */
@@ -41,7 +43,10 @@ const NARROW: Record<string, { questions: Narrow; override: (s: Record<string, s
   objection: { questions: [], override: () => null },
 };
 
-export default function AnswerView({ answer, query }: { answer: Answer; query: string }) {
+export default function AnswerView({ answer: base, query }: { answer: Answer; query: string }) {
+  const { lang, t } = useLang();
+  // Dutch screen → the caller hears the Dutch version, where one exists
+  const answer: Answer = lang === 'nl' && base.nl ? { ...base, ...base.nl, conflict: base.nl.conflict ?? base.conflict, current: base.nl.current ?? base.current } : base;
   const [mode, setMode] = useState<'simple' | 'official'>('official');
   const [narrowOpen, setNarrowOpen] = useState(false);
   const [sel, setSel] = useState<Record<string, string>>({});
@@ -59,10 +64,10 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
         <Reveal delay={0.04}>
           <button type="button" className="narrow-bar" aria-expanded={narrowOpen} onClick={() => setNarrowOpen((v) => !v)}>
             <span>
-              <span className="t-strong">Narrow this answer</span>
+              <span className="t-strong">{t('Narrow this answer')}</span>
               <span className="t-meta">
                 {' '}
-                · {filled ? `${filled} of ${cfg.questions.length} filled` : `${cfg.questions.length} questions`}
+                · {filled ? `${filled} ${t('of')} ${cfg.questions.length} ${t('filled')}` : `${cfg.questions.length} ${t('questions')}`}
               </span>
             </span>
             <IconChevronDown />
@@ -99,10 +104,10 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
                     </div>
                   ))}
                   <div className="row" style={{ gridColumn: '1 / -1' }}>
-                    <span className="t-meta">Fill in what you know. You can skip the rest. Nothing is saved.</span>
+                    <span className="t-meta">{t('Fill in what you know. You can skip the rest. Nothing is saved.')}</span>
                     {filled > 0 && (
                       <button type="button" className="link link--green" onClick={() => setSel({})}>
-                        Clear all
+                        {t('Clear all')}
                       </button>
                     )}
                   </div>
@@ -116,14 +121,14 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
       <div className="grid-answer">
         <div className="stack-3">
           <Reveal delay={0.08} className="answer__head">
-            <span className="t-overline t-overline--green">Direct answer</span>
+            <span className="t-overline t-overline--green">{t('Direct answer')}</span>
             <Segmented
-              label="Wording"
+              label={t('Wording')}
               value={mode}
               onChange={setMode}
               options={[
-                { value: 'simple', label: 'Simpler' },
-                { value: 'official', label: 'Official wording' },
+                { value: 'simple', label: t('Make it simpler') },
+                { value: 'official', label: t('Official wording') },
               ]}
             />
           </Reveal>
@@ -138,18 +143,18 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
               transition={{ duration: 0.24, ease: EASE }}
             >
               {/* Research (task 3): one control only. The simple version gets a quiet note, not a second toggle or link. */}
-              {mode === 'simple' && !override && <p className="t-meta">Plain-language version. Switch to Official wording above if the caller needs the exact text.</p>}
+              {mode === 'simple' && !override && <p className="t-meta">{t('Plain-language version. Switch to Official wording above if the caller needs the exact text.')}</p>}
               <motion.h1 className="t-headline" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: 0.08 }}>
-                {headline}
+                <RichText text={headline} />
               </motion.h1>
               <p className="t-lead answer__body">
                 <RichText text={body} />
               </p>
               {override && (
                 <p className="t-meta">
-                  Based on what you filled in.{' '}
+                  {t('Based on what you filled in.')}{' '}
                   <button type="button" className="link link--green" onClick={() => setSel({})}>
-                    Show the general answer
+                    {t('Show the general answer')}
                   </button>
                 </p>
               )}
@@ -159,7 +164,7 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
           {mode === 'official' && !override && answer.official.conditions && (
             <Reveal delay={0.16}>
               <div className="card card--quiet">
-                <p className="t-overline">Conditions</p>
+                <p className="t-overline">{t('Conditions')}</p>
                 <Stagger as="ul" className="checks stack-1 checks--spaced" delay={0.24}>
                   {answer.official.conditions.map((c) => (
                     <Item as="li" key={c}>
@@ -181,7 +186,7 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
                 <p style={{ marginTop: 'var(--space-1)' }}>{answer.ruleChange.text}</p>
                 <div className="row" style={{ marginTop: 'var(--space-1)', gap: 'var(--space-2)' }}>
                   <Link className="link" to="/result/apply-parking-permit">
-                    Open earlier version
+                    {t('Open earlier version')}
                   </Link>
                   <span className="t-meta">{answer.ruleChange.by}</span>
                 </div>
@@ -214,15 +219,15 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
                 {/* Research (task 4): "don't know what to say to the caller" → give the words */}
                 <div className="script">
                   <p className="t-overline t-overline--green row">
-                    <IconPhone size={16} /> What to say to the caller
+                    <IconPhone size={16} /> {t('What to say to the caller')}
                   </p>
                   <p style={{ marginTop: 'var(--space-1)' }}>{answer.conflict.script}</p>
                 </div>
                 <div className="row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-2)' }}>
                   <button type="button" className="btn btn--primary btn--sm" onClick={() => openReport({ title: answer.conflict!.title, query })}>
-                    Report this conflict
+                    {t('Report this conflict')}
                   </button>
-                  <span className="t-meta">The knowledge officers decide which source is right.</span>
+                  <span className="t-meta">{t('The knowledge officers decide which source is right.')}</span>
                 </div>
               </div>
             </Reveal>
@@ -238,29 +243,29 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
               </div>
               <div className="source-box__bottom">
                 <span className="meta-item">
-                  <IconClock /> Last updated {answer.updated}
+                  <IconClock /> {t('Last updated')} {answer.updated}
                 </span>
                 <span className="meta-item meta-item--ok">
                   <IconCheckCircle /> {answer.current}
                 </span>
               </div>
               <Link to={`/result/${answer.procedureId}`} className="link-arrow" style={{ marginTop: 'var(--space-1)' }}>
-                Open the full procedure <IconChevron />
+                {t('Open the full procedure')} <IconChevron />
               </Link>
             </div>
           </Reveal>
           <Reveal delay={0.24}>
-            <button type="button" className="link" onClick={() => openReport({ title: 'Something wrong or missing in this answer', query })}>
-              Something wrong or missing? Report it
+            <button type="button" className="link" onClick={() => openReport({ title: t('Something wrong or missing in this answer'), query })}>
+              {t('Something wrong or missing? Report it')}
             </button>
           </Reveal>
         </div>
 
         <div>
-          <RelatedPanel title="People usually ask this next" items={answer.related} footerQuery={query} />
+          <RelatedPanel title={t('People usually ask this next')} items={answer.related} footerQuery={query} />
           <Reveal delay={0.3}>
-            <button type="button" className="link" style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-sm)' }} onClick={() => showToast({ text: 'Thanks — this helps us rank answers.' })}>
-              This answer helped the caller
+            <button type="button" className="link" style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-sm)' }} onClick={() => showToast({ text: t('Thanks — this helps us rank answers.') })}>
+              {t('This answer helped the caller')}
             </button>
           </Reveal>
         </div>
@@ -274,110 +279,3 @@ function omit(o: Record<string, string>, k: string) {
   delete n[k];
   return n;
 }
-
-/* [[term]] markers become explainable words */
-function RichText({ text }: { text: string }) {
-  const parts = text.split(/(\[\[[^\]]+\]\])/g);
-  return (
-    <>
-      {parts.map((p, i) => {
-        const m = p.match(/^\[\[(.+)\]\]$/);
-        if (m && TERMS[m[1]]) return <Term key={i} id={m[1]} />;
-        return <Fragment key={i}>{p}</Fragment>;
-      })}
-    </>
-  );
-}
-
-function Term({ id }: { id: string }) {
-  const t = TERMS[id];
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-  const { showToast, openReport } = useStore();
-
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  return (
-    <span ref={ref} style={{ position: 'relative' }}>
-      <button type="button" className="term" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Difficult word — click for the meaning" style={{ font: 'inherit' }}>
-        {t.word}
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.span
-            role="dialog"
-            aria-label={`Meaning of ${t.word}`}
-            className="popover"
-            style={{ left: 0, top: 'calc(100% + var(--space-1))', display: 'block' }}
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.24, ease: EASE }}
-          >
-            <span className="row row--between" style={{ display: 'flex' }}>
-              <span className="t-subtitle">{t.word}</span>
-              <span className="row">
-                <span className="tag tag--outline">municipality word</span>
-                <button type="button" className="icon-btn" aria-label="Close" onClick={() => setOpen(false)} style={{ width: 32, height: 32 }}>
-                  <IconClose />
-                </button>
-              </span>
-            </span>
-            <span className="t-lead" style={{ display: 'block', marginTop: 'var(--space-1)', color: 'var(--color-text)' }}>
-              {t.plain}
-            </span>
-            <span className="t-overline" style={{ display: 'block', marginTop: 'var(--space-2)' }}>
-              Also called
-            </span>
-            <span className="chips" style={{ marginTop: 'var(--space-1)' }}>
-              {t.also.map((a) => (
-                <span key={a} className="chip chip--white" style={{ pointerEvents: 'none' }}>
-                  {a}
-                </span>
-              ))}
-            </span>
-            <span className="t-overline" style={{ display: 'block', marginTop: 'var(--space-2)' }}>
-              In other municipalities
-            </span>
-            <span className="t-meta" style={{ display: 'block', color: 'var(--color-text)' }}>
-              {t.others.join(' · ')}
-            </span>
-            <span className="row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
-              <button
-                type="button"
-                className="btn btn--primary btn--sm"
-                onClick={() => {
-                  setOpen(false);
-                  showToast({ text: 'Thanks. We keep explanations that help.' });
-                }}
-              >
-                This helped
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => {
-                  setOpen(false);
-                  openReport({ title: `Better wording for “${t.word}”` });
-                }}
-              >
-                Suggest a better wording
-              </button>
-            </span>
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </span>
-  );
-}
-

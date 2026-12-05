@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { scenarioById } from '../data/scenarios';
+import { useLang } from '../lib/i18n';
+import { useStore } from '../lib/store';
 import { IconClose, IconMic, IconSearch, IconStop } from './Icons';
 
 /* One input for questions and words (0.1), with voice input (0.1b / 0.1c).
@@ -19,6 +22,8 @@ type SR = {
 };
 
 const DEMO = 'can I put a dormer on the back of my roof?';
+/* During a demo scenario the presenter "repeats what the caller says": the transcript is scripted
+   so the demo never depends on the room's microphone. Outside a scenario the real Web Speech API is used. */
 
 export function SearchBar({ initial = '', autoFocus = false, showHint = false }: { initial?: string; autoFocus?: boolean; showHint?: boolean }) {
   const [q, setQ] = useState(initial);
@@ -29,6 +34,9 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
   const rec = useRef<SR | null>(null);
   const demoTimer = useRef<number>();
   const input = useRef<HTMLInputElement>(null);
+  const { t, lang } = useLang();
+  const { scenario } = useStore();
+  const script = scenario ? scenarioById(scenario.id)?.say : undefined;
 
   useEffect(() => setQ(initial), [initial]);
   useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,10 +70,14 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
     setMissed(false);
     heard.current = '';
     setQ('');
+    if (script) {
+      demo(script);
+      return;
+    }
     if (Ctor) {
       try {
         const r = new Ctor();
-        r.lang = 'en-GB';
+        r.lang = lang === 'nl' ? 'nl-NL' : 'en-GB';
         r.interimResults = true;
         r.continuous = false;
         r.onresult = (e) => {
@@ -92,13 +104,14 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
     demo();
   }
 
-  function demo() {
+  function demo(text = DEMO) {
     let i = 0;
     window.clearInterval(demoTimer.current);
+    // a short pause first, like a person starting to speak
     demoTimer.current = window.setInterval(() => {
       i += 2;
-      setQ(DEMO.slice(0, i));
-      if (i >= DEMO.length) {
+      setQ(text.slice(0, Math.max(0, i - 8)));
+      if (i - 8 >= text.length) {
         window.clearInterval(demoTimer.current);
         window.setTimeout(() => setLive(false), 480);
       }
@@ -110,7 +123,7 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
       <form className="search" role="search" onSubmit={submit}>
         <IconSearch className="search__icon" />
         <label htmlFor="q" className="sr-only">
-          Search for a question or a word
+          {t('Search for a question or a word')}
         </label>
         <input
           ref={input}
@@ -121,7 +134,7 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
             setQ(e.target.value);
             setMissed(false);
           }}
-          placeholder={live ? 'Listening…' : 'a question, or a word…'}
+          placeholder={live ? t('Listening…') : t('a question, or a word…')}
           autoComplete="off"
           autoFocus={autoFocus}
           enterKeyHint="search"
@@ -131,7 +144,7 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
             <motion.button
               type="button"
               className="icon-btn search__clear"
-              aria-label="Clear"
+              aria-label={t('Clear')}
               onClick={() => {
                 setQ('');
                 input.current?.focus();
@@ -149,14 +162,14 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
           type="button"
           className={`mic${live ? ' is-live' : ''}`}
           aria-pressed={live}
-          aria-label={live ? 'Stop listening' : 'Say it instead of typing'}
-          title={live ? 'Stop listening' : 'Say it instead of typing'}
+          aria-label={live ? t('Stop listening') : t('Say it instead of typing')}
+          title={live ? t('Stop listening') : t('Say it instead of typing')}
           onClick={() => (live ? stop() : start())}
         >
           {live ? <IconStop /> : <IconMic size={24} />}
         </button>
         <button type="submit" className="btn btn--primary btn--lg">
-          Search
+          {t('Search')}
         </button>
       </form>
       <AnimatePresence mode="wait" initial={false}>
@@ -165,15 +178,15 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
             <span className="wave" aria-hidden>
               <i /><i /><i /><i /><i />
             </span>
-            Listening through your headset. Click stop to finish. Audio is not saved.
+            {t('Listening through your headset. Click stop to finish. Audio is not saved.')}
           </motion.p>
         ) : missed ? (
           <motion.p key="missed" className="search-hint search-hint--warn" role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <IconMic /> Nothing was heard. Check that the headset is connected and the browser may use the microphone — or type instead.
+            <IconMic /> {t('Nothing was heard. Check that the headset is connected and the browser may use the microphone — or type instead.')}
           </motion.p>
         ) : showHint ? (
           <motion.p key="hint" className="search-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <IconMic /> Say it instead of typing — click the microphone, click again to stop. Check the text before you search.
+            <IconMic /> {t('Say it instead of typing — click the microphone, click again to stop. Check the text before you search.')}
           </motion.p>
         ) : null}
       </AnimatePresence>

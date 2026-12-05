@@ -12,6 +12,9 @@ const TOPIC_QUERY: Record<string, string> = {
   Housing: 'rent out a room',
   Mobility: 'charging points',
   Objections: 'how long does an objection take?',
+  Trees: 'chop down a tree in my garden',
+  Care: 'Wmo',
+  Waste: 'waste',
 };
 
 export function Topics() {
@@ -27,7 +30,7 @@ export function Topics() {
             </p>
           </Reveal>
           <Stagger className="ds-topic-grid" delay={0.08}>
-            {Object.entries(TOPIC_INFO).map(([t, info]) => (
+            {Object.entries(TOPIC_INFO).filter(([, info]) => !info.parent).map(([t, info]) => (
               <Item key={t}>
                 <Link className="card card--interactive" to={`/search?q=${encodeURIComponent(TOPIC_QUERY[t] ?? t)}`} style={{ height: '100%' }}>
                   <div className="row row--between">
