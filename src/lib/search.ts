@@ -71,7 +71,9 @@ export function resolve(raw: string): Resolution {
   if ((has(q, 'neighbourhood', 'neighborhood', 'which district') || hasWord(q, 'buurt', 'wijk', 'stadsdeel')) && !has(q, 'office', 'kantoor')) return { kind: 'map', id: 'neighbourhood' };
   if (has(q, 'fireworks', 'vuurwerk')) return { kind: 'map', id: 'fireworks' };
   if (has(q, 'camera')) return { kind: 'map', id: 'camera' };
-  if (has(q, 'monument', 'heritage', 'erfgoed', 'stadsgezicht')) return { kind: 'map', id: 'heritage' };
+  if (has(q, 'monument', 'heritage', 'erfgoed', 'stadsgezicht', 'archaeolog', 'archeolog')) return { kind: 'map', id: 'heritage' };
+  if (has(q, 'werkplein', 'work square', 'find a job', 'find work', 'looking for work', 'werk zoeken')) return { kind: 'map', id: 'work' };
+  if (has(q, 'horeca', 'night exemption', 'nachtontheffing', 'exploitatievergunning', 'business activity permit', 'alcohol', 'open late', 'closing time', 'sluitingstijd', 'terrace', 'terras')) return { kind: 'map', id: 'permits' };
   if (has(q, 'groundwater', 'grondwater', 'soil', 'bodem', 'underground', 'ondergrond')) return { kind: 'map', id: 'soil' };
 
   // Scenario 2 · clearing out a flat

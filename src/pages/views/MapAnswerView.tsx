@@ -2,9 +2,9 @@ import { motion } from 'motion/react';
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { IconPin } from '../../components/Icons';
-import { EASE, Reveal } from '../../components/Motion';
-import { RelatedPanel, SourceBadge } from '../../components/ui';
-import { EXAMPLE_ADDRESS } from '../../data/content';
+import { EASE, Reveal, Stagger } from '../../components/Motion';
+import { RelatedPanel, ResultCard, SourceBadge } from '../../components/ui';
+import { DOCS, EXAMPLE_ADDRESS, type Doc } from '../../data/content';
 import type { MapAnswer } from '../../data/mapAnswers';
 import { pick, useLang } from '../../lib/i18n';
 import { contains, geocode, loadLayer, lookupAddress, suggestAddress, type AddressHit, type Feature, type LngLat } from '../../map/geo';
@@ -108,6 +108,22 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
               <ResultsMap layers={a.layers} place={place} onClearPlace={() => setPlace(null)} point={caller} />
             </Suspense>
           </Reveal>
+        )}
+
+        {a.docs && a.docs.length > 0 && (
+          <div className="stack-2">
+            <p className="t-overline">
+              {a.docs.length} {a.docs.length === 1 ? t('result') : t('results')}
+            </p>
+            <Stagger className="stack-2" delay={0.18}>
+              {a.docs
+                .map((id) => DOCS.find((d) => d.id === id))
+                .filter((d): d is Doc => !!d)
+                .map((d) => (
+                  <ResultCard key={d.id} doc={d} />
+                ))}
+            </Stagger>
+          </div>
         )}
 
         <Reveal delay={0.2}>

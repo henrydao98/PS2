@@ -18,6 +18,14 @@ export const TOPIC_LAYERS: Record<string, string[]> = {
   Building: ['cityscapes', 'monuments'],
   Business: ['horeca', 'business', 'night'],
   Mobility: ['environmental-zone'],
+  Safety: ['fireworks', 'camera'],
+  Neighbourhoods: ['neighbourhoods', 'districts'],
+  'City Hall': ['townhall', 'office'],
+  Work: ['work'],
+  Leisure: ['library', 'pool', 'toilet'],
+  Health: ['hospital', 'ggd'],
+  Heritage: ['monuments', 'cityscapes', 'archaeology'],
+  Soil: ['wells', 'geology'],
 };
 
 const family = (topic: string) => TOPIC_INFO[topic]?.parent ?? topic;

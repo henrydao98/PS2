@@ -16,6 +16,22 @@ const AREA_EXAMPLES: [string, string][] = [
   ['Camera surveillance', 'where are the cameras?'],
   ['Neighbourhoods', 'which neighbourhood is this address in?'],
 ];
+const PLACE_EXAMPLES: [string, string][] = [
+  ['Town hall and district offices', 'where is the district office?'],
+  ['Work squares', 'werkplein'],
+  ['Libraries', 'library'],
+  ['Swimming pools', 'swimming pool'],
+  ['Parking garages', 'parking garage'],
+  ['Public toilets', 'public toilet'],
+  ['Hospitals and GGD', 'hospital'],
+  ['Waste drop-off points', 'where is the nearest waste drop-off point?'],
+];
+const ZONE_EXAMPLES: [string, string][] = [
+  ['Districts and neighbourhoods', 'which neighbourhood is this address in?'],
+  ['Soil and groundwater', 'groundwater'],
+  ['Heritage and archaeology', 'monument'],
+];
+const PERMIT_EXAMPLES: [string, string][] = [['Night, business and horeca permits', 'can this cafe stay open late?']];
 
 /* Presenter's page: the three final scenarios, a "Start" per scenario (resets the demo state
    and opens a guide that follows along), the coverage check and the map note. */
@@ -143,15 +159,33 @@ export default function Demo() {
                   </div>
                   <div>
                     <dt>{t('Places')}</dt>
-                    <dd>{t('Town hall, district offices, work squares, libraries, pools, parking garages, public toilets, hospitals, GGD, waste drop-off points')}</dd>
+                    <dd className="demo-map__links">
+                      {PLACE_EXAMPLES.map(([label, q]) => (
+                        <Link key={q} to={`/search?q=${encodeURIComponent(q)}`}>
+                          {t(label)}
+                        </Link>
+                      ))}
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('Zones and background layers')}</dt>
-                    <dd>{t('Districts and neighbourhoods, soil and groundwater, heritage and archaeology')}</dd>
+                    <dd className="demo-map__links">
+                      {ZONE_EXAMPLES.map(([label, q]) => (
+                        <Link key={q} to={`/search?q=${encodeURIComponent(q)}`}>
+                          {t(label)}
+                        </Link>
+                      ))}
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('Permits with a location')}</dt>
-                    <dd>{t('Night exemptions, business activity permits, horeca permits')}</dd>
+                    <dd className="demo-map__links">
+                      {PERMIT_EXAMPLES.map(([label, q]) => (
+                        <Link key={q} to={`/search?q=${encodeURIComponent(q)}`}>
+                          {t(label)}
+                        </Link>
+                      ))}
+                    </dd>
                   </div>
                 </dl>
                 <p className="t-meta">{t('Areas and places are flat data → 2D. Soil and groundwater have depth → 3D.')}</p>

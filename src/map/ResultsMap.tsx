@@ -39,6 +39,8 @@ interface Props {
 }
 
 const PER_LAYER = 5;
+/** A long layer (thousands of permits) lists this many; the rest is in the WebGIS. */
+const MAX_ROWS = 60;
 
 /* The WebGIS next to the search results: the map is the main view, the data on it is listed below,
    and it follows the topic filter on the left (and can set it). */
@@ -313,7 +315,7 @@ export default function ResultsMap({ layers, place, onClearPlace, point = null, 
         {groups.map(({ def, rows: rs }) => {
           if (!rs.length) return null;
           const all = open.includes(def.id);
-          const shown = all ? rs : rs.slice(0, PER_LAYER);
+          const shown = all ? rs.slice(0, MAX_ROWS) : rs.slice(0, PER_LAYER);
           return (
             <div key={def.id} className="rdata__group">
               <p className="rdata__head">
@@ -341,8 +343,13 @@ export default function ResultsMap({ layers, place, onClearPlace, point = null, 
               </ul>
               {rs.length > PER_LAYER && (
                 <button type="button" className="link rdata__more" onClick={() => setOpen((o) => (all ? o.filter((x) => x !== def.id) : [...o, def.id]))}>
-                  {all ? t('Show fewer') : `${t('Show all')} ${rs.length}`}
+                  {all ? t('Show fewer') : rs.length > MAX_ROWS ? `${t('Show')} ${MAX_ROWS} ${t('of')} ${rs.length}` : `${t('Show all')} ${rs.length}`}
                 </button>
+              )}
+              {all && rs.length > MAX_ROWS && (
+                <Link to={href} className="link rdata__more">
+                  {t('All')} {rs.length} {t('in the WebGIS')}
+                </Link>
               )}
             </div>
           );

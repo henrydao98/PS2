@@ -19,11 +19,14 @@ export interface MapAnswer {
   outside?: string;
   related: Related[];
   demo?: boolean;
+  /** Results listed under the map (document ids). */
+  docs?: string[];
 }
 
 export const MAP_ANSWERS: Record<string, MapAnswer> = {
   dropoff: {
     id: 'dropoff',
+    docs: ['bulky-dropoff', 'dropoff-points', 'bulky-pickup'],
     crumb: 'waste drop-off points',
     kind: 'places',
     headline: 'Den Haag has 3 waste drop-off points. Residents bring bulky and hazardous waste there for free.',
@@ -40,6 +43,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   library: {
     id: 'library',
+    docs: ['libraries'],
     crumb: 'libraries',
     kind: 'places',
     headline: 'There are 18 public libraries in Den Haag. The Centrale Bibliotheek is at Spui 68, next to City Hall.',
@@ -52,6 +56,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   toilet: {
     id: 'toilet',
+    docs: ['public-toilets'],
     crumb: 'public toilets',
     kind: 'places',
     headline: 'Den Haag has 69 public toilets. The list shows opening hours and whether they are wheelchair accessible.',
@@ -64,6 +69,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   pool: {
     id: 'pool',
+    docs: ['swimming-pools'],
     crumb: 'swimming pools',
     kind: 'places',
     headline: 'There are 6 municipal swimming pools in Den Haag.',
@@ -76,6 +82,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   office: {
     id: 'office',
+    docs: ['city-hall', 'district-offices'],
     crumb: 'City Hall and district offices',
     kind: 'places',
     headline: 'City Hall is at Spui 70. Each of the 8 districts also has its own office for passports, ID cards and registering.',
@@ -88,6 +95,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   hospital: {
     id: 'hospital',
+    docs: ['ggd', 'hospitals'],
     crumb: 'hospitals and GGD',
     kind: 'places',
     headline: 'Hospitals in Den Haag, and GGD Haaglanden for vaccinations and public health.',
@@ -100,6 +108,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   garage: {
     id: 'garage',
+    docs: ['parking-garages', 'paid-parking-zones'],
     crumb: 'parking garages',
     kind: 'places',
     headline: 'There are 29 public parking garages in Den Haag, most of them in the centre and in Scheveningen.',
@@ -112,6 +121,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   wasteareas: {
     id: 'wasteareas',
+    docs: ['household-waste', 'bulky-pickup', 'bulky-kb'],
     crumb: 'waste collection areas',
     kind: 'areas',
     headline: 'Bulky waste is picked up on a fixed day per collection area. Check the caller’s address to find their day.',
@@ -130,6 +140,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   parkingzones: {
     id: 'parkingzones',
+    docs: ['paid-parking-zones', 'apply-parking-permit', 'visitor-pass'],
     crumb: 'parking zones',
     kind: 'areas',
     headline: 'Den Haag has 106 parking permit areas. Inside them, residents need a permit and visitors pay during the hours shown.',
@@ -147,6 +158,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   norms: {
     id: 'norms',
+    docs: ['parking-norms', 'parking-norm-kb'],
     crumb: 'parking norms',
     kind: 'areas',
     headline: 'A new building must have enough parking places. How many depends on the parking norm area: A in the centre, B in the inner ring, C outside.',
@@ -162,6 +174,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   neighbourhood: {
     id: 'neighbourhood',
+    docs: ['which-neighbourhood', 'neighbourhood-budget', 'district-offices'],
     crumb: 'neighbourhoods',
     kind: 'areas',
     headline: 'Den Haag has 8 districts and 114 neighbourhoods. Many rules and services are arranged per neighbourhood.',
@@ -174,8 +187,35 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
     outside: 'is not in Den Haag',
     related: [{ q: 'City Hall and district offices', to: 'district office' }],
   },
+  work: {
+    id: 'work',
+    crumb: 'work squares',
+    kind: 'places',
+    headline: 'Residents get help with finding work and with their benefit at a work square (werkplein).',
+    body: 'Most visits are by appointment. The caller books through 14070; bring an ID and the letter from the municipality.',
+    nl: { crumb: 'werkpleinen', headline: 'Inwoners krijgen op een werkplein hulp bij het vinden van werk en bij hun uitkering.', body: 'De meeste bezoeken zijn op afspraak. De beller maakt een afspraak via 14070; neem een ID en de brief van de gemeente mee.' },
+    layers: ['work', 'office'],
+    center: [4.3, 52.07],
+    zoom: 12,
+    docs: ['werkplein', 'district-offices'],
+    related: [{ q: 'City Hall and district offices', to: 'district office' }],
+  },
+  permits: {
+    id: 'permits',
+    crumb: 'permits with a location',
+    kind: 'places',
+    headline: 'Granted horeca permits, business activity permits and night exemptions, shown where they apply.',
+    body: 'Neighbours often ask if a café may stay open late or serve alcohol. Click a point for the permit, the address and the date it was granted.',
+    nl: { crumb: 'vergunningen met een locatie', headline: 'Verleende drank- en horecavergunningen, exploitatievergunningen en nachtontheffingen, op de plek waar ze gelden.', body: 'Buren vragen vaak of een café laat open mag of alcohol mag schenken. Klik op een punt voor de vergunning, het adres en de datum.' },
+    layers: ['horeca', 'business', 'night'],
+    center: [4.31, 52.078],
+    zoom: 13.5,
+    docs: ['night-exemption', 'business-permit', 'alcohol-permit', 'terrace-permit'],
+    related: [{ q: 'Report nuisance from a café', to: '/reports' }],
+  },
   fireworks: {
     id: 'fireworks',
+    docs: ['fireworks-zones', 'fireworks-nuisance'],
     crumb: 'fireworks-free zones',
     kind: 'areas',
     headline: 'Fireworks are not allowed in the fireworks-free zones, also not on New Year’s Eve.',
@@ -191,6 +231,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   camera: {
     id: 'camera',
+    docs: ['camera-areas', 'camera-images'],
     crumb: 'camera surveillance',
     kind: 'areas',
     headline: 'The mayor decides where the municipality watches public space with cameras. These are the current areas.',
@@ -206,6 +247,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   heritage: {
     id: 'heritage',
+    docs: ['monument-permit', 'archaeology', 'environmental-permit'],
     crumb: 'monuments and protected cityscapes',
     kind: 'areas',
     headline: 'Den Haag has about 2,200 monuments and 20 protected cityscapes. Building, painting and cutting trees there have extra rules.',
@@ -223,6 +265,7 @@ export const MAP_ANSWERS: Record<string, MapAnswer> = {
   },
   soil: {
     id: 'soil',
+    docs: ['groundwater-nuisance', 'soil-quality'],
     crumb: 'soil and groundwater',
     kind: 'soil',
     headline: 'Soil and groundwater have depth, so they are shown in 3D: pick an address and look underground.',
