@@ -34,6 +34,12 @@ const NL: Record<string, string> = {
   'Listening through your headset. Click stop to finish. Audio is not saved.':
     'Luistert via uw headset. Klik op stop om te eindigen. Geluid wordt niet bewaard.',
   'Nothing was heard.': 'Er is niets gehoord.',
+  'Recent searches': 'Recent gezocht',
+  'Popular searches': 'Veel gezocht',
+  Suggestions: 'Suggesties',
+  Pages: 'Pagina’s',
+  Remove: 'Verwijderen',
+  'Search suggestions': 'Zoeksuggesties',
   'Town hall and district offices': 'Stadhuis en stadsdeelkantoren',
   'Work squares': 'Werkpleinen',
   'Libraries': 'Bibliotheken',
