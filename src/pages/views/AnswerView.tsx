@@ -142,8 +142,6 @@ export default function AnswerView({ answer: base, query }: { answer: Answer; qu
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.24, ease: EASE }}
             >
-              {/* Research (task 3): one control only. The simple version gets a quiet note, not a second toggle or link. */}
-              {mode === 'simple' && !override && <p className="t-meta">{t('Plain-language version. Switch to Official wording above if the caller needs the exact text.')}</p>}
               <motion.h1 className="t-headline" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: 0.08 }}>
                 <RichText text={headline} />
               </motion.h1>

@@ -21,7 +21,7 @@ export default function Home() {
           </Reveal>
           <Reveal delay={0.08}>
             <div style={{ marginTop: 'var(--space-4)' }}>
-              <SearchBar autoFocus showHint />
+              <SearchBar autoFocus />
             </div>
           </Reveal>
           <Stagger className="chips home-chips" delay={0.16} step={0.032}>

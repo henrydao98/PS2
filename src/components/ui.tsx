@@ -62,12 +62,12 @@ export function ResultCard({ doc, showTopic = false }: { doc: Doc; showTopic?: b
   );
 }
 
-export function RelatedPanel({ title, items, footer = 'Add a question that is missing.', footerQuery }: { title: string; items: Related[]; footer?: string; footerQuery?: string }) {
+export function RelatedPanel({ title, items, footer = 'Add a question that is missing.', footerQuery, compact = false }: { title: string; items: Related[]; footer?: string; footerQuery?: string; compact?: boolean }) {
   const { openReport } = useStore();
   const { t } = useLang();
   return (
     <motion.aside
-      className="panel"
+      className={`panel${compact ? ' panel--compact' : ''}`}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: EASE, delay: 0.16 }}

@@ -114,7 +114,6 @@ export default function NarrowView({ flow, query, via, term }: { flow: Flow; que
             <span>
               {t('Matched to the official word')} <strong>{term}</strong>
             </span>
-            <span className="t-meta">· {t('The answer depends on the situation. Narrow it down on the left.')}</span>
           </div>
         </Reveal>
       )}
@@ -151,9 +150,7 @@ export default function NarrowView({ flow, query, via, term }: { flow: Flow; que
               />
             ))}
             <div className="narrow__foot">
-              <p className="t-meta">{flow.notAsked}</p>
-              <div className="row row--between" style={{ marginTop: 'var(--space-1)' }}>
-                <span className="t-meta">{t('Nothing is saved.')}</span>
+              <div className="row" style={{ justifyContent: 'flex-end' }}>
                 <button type="button" className="link link--green" onClick={clear} disabled={!filled} style={{ fontSize: 'var(--text-sm)', opacity: filled ? 1 : 0.48 }}>
                   {t('Clear all')}
                 </button>
@@ -266,13 +263,6 @@ export default function NarrowView({ flow, query, via, term }: { flow: Flow; que
             </Reveal>
           )}
 
-          {!result.answer && filled === 0 && (
-            <Reveal delay={0.12}>
-              <p className="t-meta" style={{ marginBottom: 'var(--space-2)' }}>
-                {t('General results. Tick what you know on the left to get a direct answer.')}
-              </p>
-            </Reveal>
-          )}
 
           <LayoutGroup>
             <div className="stack-2">

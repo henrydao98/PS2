@@ -25,7 +25,7 @@ const DEMO = 'can I put a dormer on the back of my roof?';
 /* During a demo scenario the presenter "repeats what the caller says": the transcript is scripted
    so the demo never depends on the room's microphone. Outside a scenario the real Web Speech API is used. */
 
-export function SearchBar({ initial = '', autoFocus = false, showHint = false }: { initial?: string; autoFocus?: boolean; showHint?: boolean }) {
+export function SearchBar({ initial = '', autoFocus = false }: { initial?: string; autoFocus?: boolean; showHint?: boolean }) {
   const [q, setQ] = useState(initial);
   const [live, setLive] = useState(false);
   const [missed, setMissed] = useState(false);
@@ -173,20 +173,9 @@ export function SearchBar({ initial = '', autoFocus = false, showHint = false }:
         </button>
       </form>
       <AnimatePresence mode="wait" initial={false}>
-        {live ? (
-          <motion.p key="live" className="search-hint search-hint--live" aria-live="polite" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <span className="wave" aria-hidden>
-              <i /><i /><i /><i /><i />
-            </span>
-            {t('Listening through your headset. Click stop to finish. Audio is not saved.')}
-          </motion.p>
-        ) : missed ? (
+        {missed && !live ? (
           <motion.p key="missed" className="search-hint search-hint--warn" role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <IconMic /> {t('Nothing was heard. Check that the headset is connected and the browser may use the microphone — or type instead.')}
-          </motion.p>
-        ) : showHint ? (
-          <motion.p key="hint" className="search-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <IconMic /> {t('Say it instead of typing — click the microphone, click again to stop. Check the text before you search.')}
+            <IconMic /> {t('Nothing was heard.')}
           </motion.p>
         ) : null}
       </AnimatePresence>

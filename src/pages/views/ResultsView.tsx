@@ -1,12 +1,15 @@
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconArrowRight, IconCheck, IconChevronDown } from '../../components/Icons';
+import { IconArrowRight, IconCheck, IconChevronDown, IconPin } from '../../components/Icons';
 import { EASE, Reveal, Stagger } from '../../components/Motion';
 import { RelatedPanel, ResultCard, SourceBadge } from '../../components/ui';
 import { ELSEWHERE_PARKING, OFTEN_PARKING, SRC, TOPIC_INFO, type Doc } from '../../data/content';
 import { useLang } from '../../lib/i18n';
 import { hiddenFor, type Resolution } from '../../lib/search';
+import { layersFor, placeIn, TOPIC_LAYERS, type Place } from '../../map/resultLayers';
+
+const ResultsMap = lazy(() => import('../../map/ResultsMap'));
 
 const WASTE_TOPICS = ['Waste', 'Household waste', 'Bulky waste', 'Garden waste', 'Hazardous waste', 'Drop-off points'];
 const OFTEN_WASTE = [
@@ -45,6 +48,19 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
   const isParking = all.some((d) => d.topic === 'Parking');
   const isWaste = all.length > 0 && all.every((d) => WASTE_TOPICS.includes(d.topic));
   const word = topic !== 'All' ? TOPIC_INFO[topic]?.word : undefined;
+
+  // The map next to the results: layers follow the topic filter, a place in the query zooms in.
+  const layers = useMemo(() => layersFor(topic === 'All' ? all : list), [all, list, topic]);
+  const [place, setPlace] = useState<Place | null>(null);
+  useEffect(() => {
+    let live = true;
+    setPlace(null);
+    placeIn(query).then((p) => live && setPlace(p));
+    return () => {
+      live = false;
+    };
+  }, [query]);
+  const hasMap = layers.length > 0;
 
   return (
     <>
@@ -116,7 +132,7 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
         </Reveal>
       )}
 
-      <div className="grid-results">
+      <div className={`grid-results${hasMap ? ' grid-results--map' : ''}`}>
         <Reveal delay={0.12} as="aside">
           <nav aria-label="Filter by topic" className="facets">
             <button type="button" className={`facet${topic === 'All' ? ' is-active' : ''}`} onClick={() => setTopic('All')}>
@@ -130,7 +146,10 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
                 <span className="facet__name" style={{ paddingLeft: topic === tp ? 'var(--space-1)' : 0 }}>
                   {t(tp)}
                 </span>
-                <span className="facet__count">{n}</span>
+                <span className="facet__count">
+                  {TOPIC_LAYERS[tp] && <IconPin size={12} className="facet__pin" aria-label={t('on the map')} />}
+                  {n}
+                </span>
                 <span className="facet__desc">
                   {t(TOPIC_INFO[tp]?.desc ?? '')}
                   {TOPIC_INFO[tp]?.word && isTopics && (
@@ -155,7 +174,16 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
           </nav>
         </Reveal>
 
+        <div className="stack-3" style={{ minWidth: 0 }}>
+          {hasMap && (
+            <Reveal delay={0.14}>
+              <Suspense fallback={<div className="rmap__frame" />}>
+                <ResultsMap layers={layers} place={place} onClearPlace={() => setPlace(null)} docs={all} topics={topics.map(([tp]) => tp)} topic={topic} onTopic={setTopic} />
+              </Suspense>
+            </Reveal>
+          )}
         <LayoutGroup>
+          {hasMap && <p className="t-overline">{list.length} {list.length === 1 ? t('result') : t('results')}</p>}
           <Stagger className="stack-2" delay={0.16} key={topic + String(showHidden)}>
             {word && (
               <div className="official-word">
@@ -171,10 +199,12 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
             ))}
           </Stagger>
         </LayoutGroup>
+        </div>
 
         <div>
           {isTopics ? (
             <RelatedPanel
+              compact={hasMap}
               title={t('People often search this instead')}
               items={
                 isWaste
@@ -193,7 +223,7 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
               footerQuery={query}
             />
           ) : (
-            <RelatedPanel title={t('Often needed with this')} items={isParking ? OFTEN_PARKING : isWaste ? OFTEN_WASTE : [{ q: t('Most asked today'), to: '/' }]} footer="Add what you were looking for." footerQuery={query} />
+            <RelatedPanel compact={hasMap} title={t('Often needed with this')} items={isParking ? OFTEN_PARKING : isWaste ? OFTEN_WASTE : [{ q: t('Most asked today'), to: '/' }]} footer="Add what you were looking for." footerQuery={query} />
           )}
         </div>
       </div>

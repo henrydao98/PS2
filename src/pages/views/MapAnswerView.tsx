@@ -1,75 +1,66 @@
 import { motion } from 'motion/react';
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { IconChevron, IconPin } from '../../components/Icons';
+import { IconPin } from '../../components/Icons';
 import { EASE, Reveal } from '../../components/Motion';
 import { RelatedPanel, SourceBadge } from '../../components/ui';
 import { EXAMPLE_ADDRESS } from '../../data/content';
 import type { MapAnswer } from '../../data/mapAnswers';
 import { pick, useLang } from '../../lib/i18n';
-import { contains, featureCenter, fmtDist, geocode, loadLayer, lookupAddress, meters, suggestAddress, type AddressHit, type Feature, type LngLat } from '../../map/geo';
+import { contains, geocode, loadLayer, lookupAddress, suggestAddress, type AddressHit, type Feature, type LngLat } from '../../map/geo';
+import { placeIn, type Place } from '../../map/resultLayers';
 import { layerById } from '../../map/layers';
 
 const MiniMap = lazy(() => import('../../map/MiniMap'));
+const ResultsMap = lazy(() => import('../../map/ResultsMap'));
 
-interface Row { id: string; name: string; sub?: string; at: LngLat; dist?: number; feature: Feature; extra?: string }
+/** How an area is named in "Statenlaan 84 is inside …". */
+function areaName(p: Record<string, string>, fallback: string) {
+  const name = (p.name ?? fallback).replace('Protected cityscape ', '').replace('Fireworks-free zone ', '').replace('Camera surveillance ', '');
+  if (p.bulky) return `${name} · bulky waste on ${p.bulky}`;
+  if (p.norm) return `${name}`;
+  if (p.wijk) return `${name} (${p.wijk}${p.district ? `, ${p.district}` : ''})`;
+  if (p.code && p.hours) return `${p.code} · ${p.hours}`;
+  return name;
+}
 
-/* "A question about a place or an area is answered on a map." */
+/* "A question about a place or an area is answered on a map": the map is the main view, the data
+   on it is listed below, and the caller's address is checked against it. */
 export default function MapAnswerView({ a, query }: { a: MapAnswer; query: string }) {
   const { lang, t } = useLang();
-  const [rows, setRows] = useState<Row[]>([]);
   const [caller, setCaller] = useState<{ label: string; at: LngLat } | null>(null);
-  const [focus, setFocus] = useState<Row | null>(null);
   const [inside, setInside] = useState<{ yes: boolean; name?: string } | null>(null);
-
+  const [place, setPlace] = useState<Place | null>(null);
   const main = layerById(a.layers[0])!;
-  const listDefs = a.kind === 'places' ? a.layers.map((id) => layerById(id)!).filter((d) => d.kind === 'place') : [main];
 
   useEffect(() => {
     let live = true;
-    Promise.all(listDefs.map((d) => loadLayer(d.file).then((c) => ({ d, c })))).then((all) => {
+    setPlace(null);
+    placeIn(query).then((p) => live && setPlace(p));
+    return () => {
+      live = false;
+    };
+  }, [query]);
+
+  useEffect(() => {
+    if (!caller || a.kind !== 'areas') return setInside(null);
+    let live = true;
+    loadLayer(main.file).then((c) => {
       if (!live) return;
-      const out: Row[] = [];
-      all.forEach(({ d, c }) =>
-        c.features
-          .filter((f) => !d.filter || (f.properties as Record<string, unknown>)[d.filter[0]] === d.filter[1])
-          .forEach((f, i) => {
-            const p = f.properties as Record<string, string>;
-            const name = (p.name ?? d.label).replace('Protected cityscape ', '').replace('Fireworks-free zone ', '').replace('Camera surveillance ', '');
-            const sub = a.kind === 'places' ? [p.address, p.hours, p.wheelchair === 'ja' ? t('wheelchair accessible') : undefined].filter(Boolean).join(' · ') : p.kind ?? p.buurt;
-            out.push({ id: `${d.id}-${i}`, name, sub, at: featureCenter(f), feature: f });
-          }),
-      );
-      setRows(out);
+      const hit = c.features.filter((f) => !main.filter || (f.properties as Record<string, unknown>)[main.filter[0]] === main.filter[1]).find((f) => contains(f as Feature, caller.at));
+      setInside(hit ? { yes: true, name: areaName(hit.properties as Record<string, string>, main.label) } : { yes: false });
     });
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a.id]);
-
-  const sorted = useMemo(() => {
-    if (!caller) return rows;
-    return rows.map((r) => ({ ...r, dist: meters(caller.at, r.at) })).sort((x, y) => x.dist! - y.dist!);
-  }, [rows, caller]);
-
-  useEffect(() => {
-    if (!caller || a.kind !== 'areas') return setInside(null);
-    const hit = rows.find((r) => contains(r.feature, caller.at));
-    setInside(hit ? { yes: true, name: hit.name } : { yes: false });
-  }, [caller, rows, a.kind]);
+  }, [caller, a.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const headline = pick(lang, a.headline, a.nl?.headline);
   const body = pick(lang, a.body, a.nl?.body);
-  const shown = a.kind === 'places' ? sorted.slice(0, caller ? 6 : 8) : sorted;
-  const nearest = caller && a.kind === 'places' ? sorted[0] : null;
-  const center: LngLat = focus?.at ?? (nearest ? [(nearest.at[0] + caller!.at[0]) / 2, (nearest.at[1] + caller!.at[1]) / 2] : caller?.at ?? a.center);
-  const zoom = focus ? 15.5 : nearest ? Math.max(11.4, 15.3 - Math.log2(Math.max(200, nearest.dist!) / 200)) : caller ? 14.5 : a.zoom;
-  const hl = focus ? ({ type: 'Feature', properties: {}, geometry: focus.feature.geometry } as GeoJSON.Feature) : null;
 
   return (
-    <div className="grid-answer" style={{ marginTop: 'var(--space-3)' }}>
-      <div className="stack-3">
+    <div className={`grid-answer${a.kind !== 'soil' ? ' grid-answer--map' : ''}`} style={{ marginTop: 'var(--space-3)' }}>
+      <div className="stack-3" style={{ minWidth: 0 }}>
         <Reveal delay={0.04} className="stack-2">
           <span className="t-overline t-overline--green row">
             <IconPin size={16} /> {t('Answer on the map')}
@@ -81,7 +72,7 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
         </Reveal>
 
         <Reveal delay={0.1}>
-          <CallerAddress value={caller} onChange={(c) => (setCaller(c), setFocus(null))} />
+          <CallerAddress value={caller} onChange={setCaller} />
         </Reveal>
 
         {a.kind === 'areas' && inside && caller && (
@@ -94,52 +85,28 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
           </motion.div>
         )}
 
-        {a.kind === 'soil' && (
-          <div className="card card--quiet stack-1">
-            <p className="t-strong">{t('Look underground in 3D')}</p>
-            <p className="t-meta">{t('Opens the WebGIS in 3D with a cut-away of the soil at the address: layers, groundwater level and the nearest well.')}</p>
-            <div className="row" style={{ gap: 'var(--space-2)' }}>
-              <Link className="btn btn--primary btn--sm" to={`/map?soil=1&at=${(caller?.at ?? EXAMPLE_ADDRESS.lngLat).join(',')}&z=17.5&mode=3d`}>
-                {caller ? `${t('Look underground at')} ${caller.label}` : t('Look underground at the example address')}
-              </Link>
-            </div>
-          </div>
-        )}
-
-        <Reveal delay={0.14}>
-          <Suspense fallback={<div className="minimap" style={{ height: 400 }} />}>
-            <MiniMap layers={a.layers} center={center} zoom={zoom} pin={caller ? { at: caller.at, label: caller.label } : undefined} highlight={hl} height={400} />
-          </Suspense>
-        </Reveal>
-
-        {a.kind !== 'soil' && (
-          <Reveal delay={0.18}>
-            <div className="stack-1">
-              <p className="t-overline">
-                {a.kind === 'places' ? (caller ? t('Closest to the caller') : `${rows.length} ${t('places')}`) : `${rows.length} ${t('areas')}`}
-              </p>
-              <ul className="place-list">
-                {shown.map((r, i) => (
-                  <li key={r.id}>
-                    <button type="button" className={`place-row${focus?.id === r.id ? ' is-focus' : ''}`} onClick={() => setFocus(focus?.id === r.id ? null : r)}>
-                      <span className="place-row__n" style={{ background: main.color }}>
-                        {i + 1}
-                      </span>
-                      <span className="place-row__txt">
-                        <strong>{r.name}</strong>
-                        {r.sub && <small>{r.sub}</small>}
-                      </span>
-                      {r.dist !== undefined && <span className="place-row__d">{fmtDist(r.dist)}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {a.kind === 'places' && rows.length > shown.length && (
-                <Link className="link-arrow" to={`/map?layers=${a.layers.join(',')}`}>
-                  {t('See all')} {rows.length} {t('in the WebGIS')} <IconChevron />
+        {a.kind === 'soil' ? (
+          <>
+            <div className="card card--quiet stack-1">
+              <p className="t-strong">{t('Look underground in 3D')}</p>
+              <p className="t-meta">{t('Opens the WebGIS in 3D with a cut-away of the soil at the address: layers, groundwater level and the nearest well.')}</p>
+              <div className="row" style={{ gap: 'var(--space-2)' }}>
+                <Link className="btn btn--primary btn--sm" to={`/map?soil=1&at=${(caller?.at ?? EXAMPLE_ADDRESS.lngLat).join(',')}&z=17.5&mode=3d`}>
+                  {caller ? `${t('Look underground at')} ${caller.label}` : t('Look underground at the example address')}
                 </Link>
-              )}
+              </div>
             </div>
+            <Reveal delay={0.14}>
+              <Suspense fallback={<div className="minimap" style={{ height: 400 }} />}>
+                <MiniMap layers={a.layers} center={caller?.at ?? a.center} zoom={caller ? 14.5 : a.zoom} pin={caller ? { at: caller.at, label: caller.label } : undefined} height={400} />
+              </Suspense>
+            </Reveal>
+          </>
+        ) : (
+          <Reveal delay={0.14}>
+            <Suspense fallback={<div className="rmap__frame" />}>
+              <ResultsMap layers={a.layers} place={place} onClearPlace={() => setPlace(null)} point={caller} />
+            </Suspense>
           </Reveal>
         )}
 
@@ -156,7 +123,7 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
         </Reveal>
       </div>
       <div>
-        <RelatedPanel title={t('People usually ask this next')} items={a.related} footerQuery={query} />
+        <RelatedPanel compact={a.kind !== 'soil'} title={t('People usually ask this next')} items={a.related} footerQuery={query} />
       </div>
     </div>
   );

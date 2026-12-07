@@ -797,10 +797,6 @@ function HomePane({ active, toggle, fitLayer, onSoil, onExample }: { active: str
         })}
       </div>
 
-      <div className="gis__note">
-        <strong>{t('When the map helps')}</strong>
-        <p>{t('Use the map when the question is about a place or an area — not about a person’s situation. Areas and places are flat, so they are shown in 2D. Soil and groundwater have depth, so they get 3D.')}</p>
-      </div>
     </>
   );
 }

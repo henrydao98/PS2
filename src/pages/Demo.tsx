@@ -6,6 +6,17 @@ import { COVERAGE, SCENARIOS, type Scenario } from '../data/scenarios';
 import { useLang } from '../lib/i18n';
 import { useStore } from '../lib/store';
 
+/** Map results for "areas where a rule applies": one search per kind of area. */
+const AREA_EXAMPLES: [string, string][] = [
+  ['Waste collection areas', 'scheveningen waste collection'],
+  ['Pickup day at an address', 'which day is bulky waste picked up?'],
+  ['Parking zones', 'which parking zone am I in?'],
+  ['Parking norms', 'parking norm for a new building'],
+  ['Fireworks-free zone', 'can I set off fireworks here?'],
+  ['Camera surveillance', 'where are the cameras?'],
+  ['Neighbourhoods', 'which neighbourhood is this address in?'],
+];
+
 /* Presenter's page: the three final scenarios, a "Start" per scenario (resets the demo state
    and opens a guide that follows along), the coverage check and the map note. */
 export default function Demo() {
@@ -122,7 +133,13 @@ export default function Demo() {
                 <dl className="demo-map__dl">
                   <div>
                     <dt>{t('Areas where a rule applies')}</dt>
-                    <dd>{t('Waste collection areas, parking zones and parking norms, fireworks-free zone, camera surveillance, neighbourhoods')}</dd>
+                    <dd className="demo-map__links">
+                      {AREA_EXAMPLES.map(([label, q]) => (
+                        <Link key={q} to={`/search?q=${encodeURIComponent(q)}`}>
+                          {t(label)}
+                        </Link>
+                      ))}
+                    </dd>
                   </div>
                   <div>
                     <dt>{t('Places')}</dt>

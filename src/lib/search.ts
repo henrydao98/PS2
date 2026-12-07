@@ -65,6 +65,10 @@ export function resolve(raw: string): Resolution {
   if (has(q, 'district office', 'stadsdeelkantoor', 'town hall', 'city hall', 'stadhuis')) return { kind: 'map', id: 'office' };
   if (has(q, 'hospital', 'ziekenhuis', 'ggd')) return { kind: 'map', id: 'hospital' };
   if (has(q, 'parking garage', 'parkeergarage', 'car park')) return { kind: 'map', id: 'garage' };
+  if (has(q, 'pickup day', 'pick-up day', 'ophaaldag grofvuil', 'collection area', 'inzamelgebied') || (has(q, 'which day', 'what day', 'when') && has(q, 'bulky', 'grofvuil', 'waste', 'afval'))) return { kind: 'map', id: 'wasteareas' };
+  if (has(q, 'parking norm', 'parkeernorm')) return { kind: 'map', id: 'norms' };
+  if (has(q, 'parking zone', 'parkeerzone', 'permit area', 'vergunninggebied', 'which parking area')) return { kind: 'map', id: 'parkingzones' };
+  if ((has(q, 'neighbourhood', 'neighborhood', 'which district') || hasWord(q, 'buurt', 'wijk', 'stadsdeel')) && !has(q, 'office', 'kantoor')) return { kind: 'map', id: 'neighbourhood' };
   if (has(q, 'fireworks', 'vuurwerk')) return { kind: 'map', id: 'fireworks' };
   if (has(q, 'camera')) return { kind: 'map', id: 'camera' };
   if (has(q, 'monument', 'heritage', 'erfgoed', 'stadsgezicht')) return { kind: 'map', id: 'heritage' };
