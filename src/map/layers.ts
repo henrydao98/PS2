@@ -26,7 +26,7 @@ export interface LayerDef {
   demo?: boolean;
   /** One sentence for the info popover. */
   about: string;
-  /** Search that opens the matching answer in Déjà vu. */
+  /** Search that opens the matching answer in WEGWIJS. */
   answer?: { label: string; to: string };
   minzoom?: number;
 }

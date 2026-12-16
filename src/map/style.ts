@@ -1,6 +1,6 @@
 import type { FilterSpecification, StyleSpecification } from 'maplibre-gl';
 
-/* A calm basemap in the Déjà vu palette (sand, soft green, quiet blue), drawn from open
+/* A calm basemap in the WEGWIJS palette (sand, soft green, quiet blue), drawn from open
    OpenStreetMap vector tiles (OpenFreeMap, no key). The aerial photo is the national
    PDOK Luchtfoto (free, no key). Both live in one style; `setBasemap` toggles them. */
 

@@ -64,7 +64,7 @@ export function About() {
           <Reveal>
             <p className="t-overline t-overline--green" style={{ marginTop: 'var(--space-3)' }}>About this tool</p>
             <h1 className="t-display" style={{ marginTop: 'var(--space-1)', maxWidth: 800 }}>
-              Déjà vu helps customer service find the right answer — and say where it comes from.
+              WEGWIJS helps customer service find the right answer — and say where it comes from.
             </h1>
             <p className="t-lead" style={{ marginTop: 'var(--space-3)', maxWidth: 800, color: 'var(--ink-600)' }}>
               Built for agents of the KCC (Klant Contact Centrum) during a live call. This is a research prototype; it is not an official website of the municipality, and the content is for testing only.

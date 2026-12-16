@@ -77,6 +77,25 @@ export default function Demo() {
                     </div>
                   </div>
                   <blockquote className="demo-card__quote">{s.quote}</blockquote>
+                  <div className="demo-card__info">
+                    <p className="t-overline">{t('If they ask the caller')}</p>
+                    <dl>
+                      {s.details.map((d) => (
+                        <div key={d.ask}>
+                          <dt>{t(d.ask)}</dt>
+                          <dd>{d.answer}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <p className="t-meta">
+                      <strong>{t('Stuck?')}</strong> {s.hint}
+                    </p>
+                    {s.end && (
+                      <p className="t-meta">
+                        <strong>{t('Ends with')}</strong> {s.end}
+                      </p>
+                    )}
+                  </div>
                   <ol className="demo-steps">
                     {s.steps.map((st, i) => (
                       <li key={i}>
@@ -99,6 +118,7 @@ export default function Demo() {
                       {running ? t('Restart') : t('Start scenario')} {s.n} <IconArrowRight />
                     </button>
                     {s.lang === 'nl' && <span className="t-meta">{t('Starts with the screen in Dutch')}</span>}
+                    {s.id === 'dad' && <span className="t-meta">{t('Starts in English, ends with the screen in Dutch')}</span>}
                   </div>
                 </Item>
               );
@@ -193,7 +213,7 @@ export default function Demo() {
                   <Link className="btn btn--primary btn--sm" to="/map">
                     {t('Open the WebGIS')}
                   </Link>
-                  <Link className="btn btn--secondary btn--sm" to="/map?soil=1&at=4.27395,52.09335&z=17.5&mode=3d">
+                  <Link className="btn btn--secondary btn--sm" to="/map?soil=1&at=4.27399,52.09337&z=17.5&mode=3d">
                     {t('Look underground (3D)')}
                   </Link>
                   <Link className="btn btn--secondary btn--sm" to="/map?layers=waste-areas,dropoff&at=4.29,52.07&z=11.6">

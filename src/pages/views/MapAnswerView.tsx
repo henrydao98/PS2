@@ -7,8 +7,9 @@ import { RelatedPanel, ResultCard, SourceBadge } from '../../components/ui';
 import { DOCS, EXAMPLE_ADDRESS, type Doc } from '../../data/content';
 import type { MapAnswer } from '../../data/mapAnswers';
 import { pick, useLang } from '../../lib/i18n';
-import { contains, geocode, loadLayer, lookupAddress, suggestAddress, type AddressHit, type Feature, type LngLat } from '../../map/geo';
+import { contains, geocode, loadLayer, lookupAddress, readCaller, suggestAddress, writeCaller, type AddressHit, type Feature, type LngLat } from '../../map/geo';
 import { placeIn, type Place } from '../../map/resultLayers';
+import { areaNameIn, checkProtectedTrees } from '../../map/checks';
 import { layerById } from '../../map/layers';
 
 const MiniMap = lazy(() => import('../../map/MiniMap'));
@@ -28,8 +29,13 @@ function areaName(p: Record<string, string>, fallback: string) {
    on it is listed below, and the caller's address is checked against it. */
 export default function MapAnswerView({ a, query }: { a: MapAnswer; query: string }) {
   const { lang, t } = useLang();
-  const [caller, setCaller] = useState<{ label: string; at: LngLat } | null>(null);
-  const [inside, setInside] = useState<{ yes: boolean; name?: string } | null>(null);
+  // The address the caller gave earlier in this call, if any.
+  const [caller, setCallerState] = useState<{ label: string; at: LngLat } | null>(() => readCaller());
+  const setCaller = (c: { label: string; at: LngLat } | null) => {
+    setCallerState(c);
+    writeCaller(c);
+  };
+  const [inside, setInside] = useState<{ yes: boolean; name?: string; note?: string } | null>(null);
   const [place, setPlace] = useState<Place | null>(null);
   const main = layerById(a.layers[0])!;
 
@@ -45,15 +51,26 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
   useEffect(() => {
     if (!caller || a.kind !== 'areas') return setInside(null);
     let live = true;
-    loadLayer(main.file).then((c) => {
-      if (!live) return;
-      const hit = c.features.filter((f) => !main.filter || (f.properties as Record<string, unknown>)[main.filter[0]] === main.filter[1]).find((f) => contains(f as Feature, caller.at));
-      setInside(hit ? { yes: true, name: areaName(hit.properties as Record<string, string>, main.label) } : { yes: false });
-    });
+    if (a.check === 'trees') {
+      setInside(null);
+      checkProtectedTrees(caller.at)
+        .then((c) => live && setInside({ yes: c.protected, name: c.name ? areaNameIn(c.name, lang) : undefined, note: c.rows ? `${c.rows} ${t(c.rows > 1 ? 'protected tree rows within 80 m' : 'protected tree row within 80 m')}${c.closest ? ` · ${t('closest')}: ${c.closest}` : ''}` : undefined }))
+        .catch(() => live && setInside(null));
+      return () => {
+        live = false;
+      };
+    }
+    loadLayer(main.file)
+      .then((c) => {
+        if (!live) return;
+        const hit = c.features.filter((f) => !main.filter || (f.properties as Record<string, unknown>)[main.filter[0]] === main.filter[1]).find((f) => contains(f as Feature, caller.at));
+        setInside(hit ? { yes: true, name: areaName(hit.properties as Record<string, string>, main.label) } : { yes: false });
+      })
+      .catch(() => live && setInside(null));
     return () => {
       live = false;
     };
-  }, [caller, a.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [caller, a.id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const headline = pick(lang, a.headline, a.nl?.headline);
   const body = pick(lang, a.body, a.nl?.body);
@@ -61,7 +78,7 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
   return (
     <div className={`grid-answer${a.kind !== 'soil' ? ' grid-answer--map' : ''}`} style={{ marginTop: 'var(--space-3)' }}>
       <div className="stack-3" style={{ minWidth: 0 }}>
-        <Reveal delay={0.04} className="stack-2">
+        <Reveal delay={0.04} className="stack-2" tour="map-head">
           <span className="t-overline t-overline--green row">
             <IconPin size={16} /> {t('Answer on the map')}
           </span>
@@ -79,8 +96,9 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
           <motion.div className={`callout ${inside.yes ? 'callout--warning' : 'callout--ok'}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
             <p className="callout__title">
               {caller.label} {t(inside.yes ? a.inside! : a.outside!)}
-              {inside.yes && inside.name ? ` ${inside.name}` : ''}.
+              {inside.yes && inside.name ? `${a.check ? ':' : ''} ${inside.name}` : ''}.
             </p>
+            {inside.note && <p className="t-meta">{inside.note}</p>}
             {a.demo && <p className="t-meta">{t('Demo data: real areas, example rule.')}</p>}
           </motion.div>
         )}
@@ -103,7 +121,7 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
             </Reveal>
           </>
         ) : (
-          <Reveal delay={0.14}>
+          <Reveal delay={0.14} tour="map">
             <Suspense fallback={<div className="rmap__frame" />}>
               <ResultsMap layers={a.layers} place={place} onClearPlace={() => setPlace(null)} point={caller} />
             </Suspense>
@@ -148,7 +166,7 @@ export default function MapAnswerView({ a, query }: { a: MapAnswer; query: strin
 /** The caller's address: PDOK suggestions, or the demo example. */
 export function CallerAddress({ value, onChange }: { value: { label: string; at: LngLat } | null; onChange: (v: { label: string; at: LngLat } | null) => void }) {
   const { t } = useLang();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(value?.label ?? '');
   const [hits, setHits] = useState<AddressHit[]>([]);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -178,7 +196,7 @@ export function CallerAddress({ value, onChange }: { value: { label: string; at:
     } else setErr(t('Address not found in Den Haag.'));
   };
   return (
-    <form className="caller-addr" onSubmit={submit}>
+    <form className="caller-addr" onSubmit={submit} data-tour="caller-address">
       <label htmlFor="caller-addr" className="t-strong">
         {t('Caller’s address')} <span className="t-meta">· {t('optional')}</span>
       </label>

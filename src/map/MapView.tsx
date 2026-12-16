@@ -507,10 +507,11 @@ export default function MapView() {
       <div ref={labelsEl} className="gis__pitlabels" aria-hidden="true" />
 
       {/* ---- left panel ---- */}
-      <aside className="gis__panel" aria-label={t('Map panel')}>
+      <aside className="gis__panel" aria-label={t('Map panel')} data-tour="gis-panel">
         <div className="gis__search">
           <form
             className="gis__searchbox"
+            data-tour="gis-search"
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
@@ -637,14 +638,14 @@ export default function MapView() {
       )}
 
       {/* ---- basemap switch ---- */}
-      <button type="button" className={`gis__basemap gis__basemap--${basemap === 'map' ? 'aerial' : 'map'}`} onClick={() => setBase((b) => (b === 'map' ? 'aerial' : 'map'))} aria-label={basemap === 'map' ? t('Aerial photo') : t('Map')}>
+      <button type="button" data-tour="gis-basemap" className={`gis__basemap gis__basemap--${basemap === 'map' ? 'aerial' : 'map'}`} onClick={() => setBase((b) => (b === 'map' ? 'aerial' : 'map'))} aria-label={basemap === 'map' ? t('Aerial photo') : t('Map')}>
         <span className="gis__basemap-img" />
         <span className="gis__basemap-l">{basemap === 'map' ? t('Aerial') : t('Map')}</span>
       </button>
 
       {/* ---- view controls ---- */}
       <div className="gis__controls">
-        <div className="gis__seg" role="group" aria-label={t('2D or 3D')}>
+        <div className="gis__seg" role="group" aria-label={t('2D or 3D')} data-tour="gis-3d">
           <button type="button" aria-pressed={!is3d} onClick={() => setMode(false)}>
             2D
           </button>

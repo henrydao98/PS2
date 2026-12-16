@@ -36,3 +36,8 @@ export async function checkProtectedTrees(at: LngLat): Promise<TreeCheck> {
     : `${prot ? `Protected area: ${name}` : 'Not a protected area'}${near.length ? ` · ${near.length} protected tree row${near.length > 1 ? 's' : ''} within 80 m` : ''}`;
   return { protected: prot, name, cityscape, green: gname, rows: near.length, closest, note };
 }
+
+/** The name of a protected area in the screen language. */
+export function areaNameIn(name: string, lang: 'en' | 'nl') {
+  return lang === 'nl' ? name.replace(/^protected cityscape /, 'beschermd stadsgezicht ').replace(/^urban green network, /, 'stedelijke groenstructuur, ') : name;
+}

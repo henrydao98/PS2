@@ -12,6 +12,8 @@ import SearchPage from './pages/SearchPage';
 import { About, Topics } from './pages/Simple';
 import Demo from './pages/Demo';
 import ScenarioGuide from './components/ScenarioGuide';
+import HelpPanel from './components/HelpPanel';
+import Onboarding from './components/Onboarding';
 import { useLang } from './lib/i18n';
 
 // The WebGIS (MapLibre + three.js) loads only when it is opened.
@@ -65,7 +67,9 @@ export default function App() {
       <LanguageTools />
       <ReportModal />
       <ScenarioGuide />
+      <HelpPanel />
       <ToastHost />
+      <Onboarding />
     </MotionConfig>
   );
 }

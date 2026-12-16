@@ -5,10 +5,10 @@ import { ABBREVIATIONS, TERMS } from '../data/content';
 import { useLang } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { EASE } from './Motion';
-import { IconBook, IconCheckCircle, IconClose, IconGlobe, IconMenu, IconSearch } from './Icons';
+import { IconBook, IconCheckCircle, IconClose, IconGlobe, IconHelp, IconMenu, IconSearch } from './Icons';
 
 export function Header() {
-  const { reports } = useStore();
+  const { reports, helpOpen, setHelpOpen } = useStore();
   const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
@@ -24,9 +24,7 @@ export function Header() {
           </span>
           <span className="brand__name">Den Haag</span>
         </Link>
-        <button className="nav__menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <IconMenu />
-        </button>
+        <div className="header__end">
         <nav className={`nav${open ? ' is-open' : ''}`} aria-label="Main">
           <NavLink to="/topics" className="nav__link">
             {t('Topics')}
@@ -38,18 +36,27 @@ export function Header() {
             {t('Abbreviations')}
           </NavLink>
           {/* Research (task 6): "why is it in the footer?" → My reports now lives in the main navigation */}
-          <NavLink to="/reports" className="nav__link">
+          <NavLink to="/reports" className="nav__link" data-tour="nav-reports">
             {t('My reports')}
             {openCount > 0 && <span className="nav__count" aria-label={`${openCount} open`}>{openCount}</span>}
           </NavLink>
           <NavLink to="/about" className="nav__link">
             {t('The municipality')}
           </NavLink>
-          <button type="button" className="nav__link nav__lang" onClick={() => setLang(lang === 'en' ? 'nl' : 'en')} lang={lang === 'en' ? 'nl' : 'en'} aria-label={lang === 'en' ? 'Schakel naar Nederlands' : 'Switch to English'}>
+          <button type="button" className="nav__link nav__lang" data-tour="lang" onClick={() => setLang(lang === 'en' ? 'nl' : 'en')} lang={lang === 'en' ? 'nl' : 'en'} aria-label={lang === 'en' ? 'Schakel naar Nederlands' : 'Switch to English'}>
             <IconGlobe size={16} />
             {lang === 'en' ? 'Nederlands' : 'English'}
           </button>
         </nav>
+        {/* Help: the assistant, the introduction and the tips */}
+        <button type="button" className="help-btn" data-tour="help" aria-expanded={helpOpen} aria-haspopup="dialog" onClick={() => setHelpOpen(!helpOpen)}>
+          <IconHelp size={20} />
+          <span>{t('Help')}</span>
+        </button>
+        <button className="nav__menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <IconMenu />
+        </button>
+        </div>
       </div>
     </header>
   );
@@ -137,6 +144,7 @@ export function LanguageTools() {
         {!drawerOpen && !onMap && (
           <motion.button
             className={`fab${menu ? ' is-open' : ''}`}
+            data-tour="fab"
             aria-label={t('Language tools')}
             aria-expanded={menu}
             aria-haspopup="menu"

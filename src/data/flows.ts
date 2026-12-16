@@ -294,9 +294,9 @@ export const FLOWS: Record<string, Flow> = {
     ],
     docs: ['tree-felling', 'tree-kb', 'protected-trees-map', 'replanting', 'tree-roots-tiles'],
     often: [
-      { q: 'What does a tree felling permit cost?', to: '/result/tree-felling' },
-      { q: 'The roots of a street tree lift the pavement', to: '/result/tree-roots-tiles', hint: 'most looked at next' },
-      { q: 'Where can a cut-down tree go?', to: '/result/garden-waste' },
+      { q: 'Is the whole street protected?', to: 'is the whole street protected?', hint: 'most looked at next' },
+      { q: 'How do I apply for the permit?', to: 'how do I apply for a tree felling permit?' },
+      { q: 'My neighbour didn’t need a permit. Did the rules change?', to: 'did the tree rules change?' },
     ],
     resolve: (s) => {
       const prot = s.protected === 'yes';

@@ -24,7 +24,7 @@ export default function NoMatchView({ res, query }: { res: R; query: string }) {
           <Reveal delay={0.08}>
             <h2 className="t-subtitle">Did you mean</h2>
           </Reveal>
-          <Stagger className="boxlist" delay={0.12}>
+          <Stagger className="boxlist" delay={0.12} tour="didyoumean">
             {res.suggestions.map((s) => (
               <Item key={s.word}>
                 <Link to={toHref(s.to)} className="card card--interactive boxlist__link" style={{ marginTop: 'var(--space-1)' }}>
@@ -46,7 +46,7 @@ export default function NoMatchView({ res, query }: { res: R; query: string }) {
         <Reveal delay={0.16}>
           <h2 className="t-subtitle">{nothing ? 'The closest thing people have asked' : 'People have asked these'}</h2>
         </Reveal>
-        <Stagger className="boxlist" delay={0.2}>
+        <Stagger className="boxlist" delay={0.2} tour="asked">
           {res.asked.map((a) => (
             <Item key={a.q}>
               <Link to={toHref(a.to)} className="card card--interactive qlist__link" style={{ marginTop: 'var(--space-1)' }}>
@@ -65,7 +65,7 @@ export default function NoMatchView({ res, query }: { res: R; query: string }) {
 
       {/* Research (task 5): "kinda hard to read" → one clear box that tells the agent what to do and say */}
       <Reveal delay={0.28} inView>
-        <div className="card card--quiet" style={{ marginTop: 'var(--space-4)' }}>
+        <div className="card card--quiet" style={{ marginTop: 'var(--space-4)' }} data-tour="dont-guess">
           <h2 className="t-subtitle">{nothing ? 'Nothing is written down about this yet' : 'Still not it? Don’t guess.'}</h2>
           <div className="script">
             <p className="t-overline t-overline--green row">

@@ -69,7 +69,8 @@ export interface Doc {
 }
 
 /** Example address used in the demo (Statenkwartier, a protected cityscape with protected tree rows). */
-export const EXAMPLE_ADDRESS = { label: 'Voorbeeldstraat 1, Statenkwartier', lngLat: [4.27395, 52.09335] as [number, number] };
+/* Statenlaan 84 is the caller's address in the EXPO script; the coordinates are its PDOK centroid. */
+export const EXAMPLE_ADDRESS = { label: 'Statenlaan 84', lngLat: [4.27399, 52.09337] as [number, number] };
 
 export const DOCS: Doc[] = [
   {
@@ -406,7 +407,7 @@ export const DOCS: Doc[] = [
       { date: '1 January 2024', text: 'Environment Act: tree rules moved from the Bomenverordening to the omgevingsplan. Back gardens no longer free up to 30 cm.' },
       { date: '12 June 2019', text: 'Bomenverordening 2019 adopted.' },
     ],
-    map: { layers: ['trees', 'green', 'cityscapes'], center: [4.2735, 52.0925], zoom: 15.2, pin: 'Voorbeeldstraat 1', caption: 'Protected trees (main tree structure, dark green), the urban green network (light green) and protected cityscapes (hatched) around the example address.' },
+    map: { layers: ['trees', 'green', 'cityscapes'], center: [4.2735, 52.0925], zoom: 15.2, pin: 'Statenlaan 84', caption: 'Protected trees (main tree structure, dark green), the urban green network (light green) and protected cityscapes (hatched) around Statenlaan 84.' },
   },
   {
     id: 'tree-felling-2023',
@@ -927,14 +928,15 @@ export interface Answer {
   current: string;
   procedureId: string;
   related: Related[];
-  ruleChange?: { title: string; text: string; by: string };
+  /** `earlierId`: the document with the version that applied before ("Open earlier version"). */
+  ruleChange?: { title: string; text: string; by: string; earlierId?: string };
   conflict?: {
     title: string;
     rows: { source: Source; value: string; updated: string; note: string; docId?: string }[];
     script: string;
   };
   /** Dutch version of the parts the caller hears (shown when the screen is in Dutch). */
-  nl?: Pick<Answer, 'crumb' | 'official' | 'simple' | 'related'> & { conflict?: Answer['conflict']; current?: string };
+  nl?: Pick<Answer, 'crumb' | 'official' | 'simple' | 'related'> & { conflict?: Answer['conflict']; current?: string; ruleChange?: Answer['ruleChange'] };
 }
 
 export const ANSWERS: Record<string, Answer> = {
@@ -1014,6 +1016,7 @@ export const ANSWERS: Record<string, Answer> = {
       title: 'This rule changed on 1 January 2026',
       text: 'Before that date a second permit was given directly. An application made before 1 January 2026 is still handled with the old rule.',
       by: 'Added by knowledge officer Susana · 2 Jan 2026',
+      earlierId: 'apply-parking-permit',
     },
   },
   objection: {
@@ -1054,7 +1057,7 @@ export const ANSWERS: Record<string, Answer> = {
     current: 'Still current',
     procedureId: 'wmo-support',
     related: [
-      { q: 'Can I make the report for my father?', to: '/result/wmo-kb', hint: 'most looked at next' },
+      { q: 'Can I make the report for my father?', to: 'can I make the report for my father?', hint: 'most looked at next' },
       { q: 'What is the letter from the CAK about?', to: '/result/cak' },
       { q: 'Can he get a disabled parking card?', to: '/result/disabled-parking' },
     ],
@@ -1079,7 +1082,7 @@ export const ANSWERS: Record<string, Answer> = {
         body: 'Bijvoorbeeld met een traplift of hulp in huis. Eerst belt u de gemeente of vult u een formulier in. Daarna komt iemand bij hem thuis praten. Hij betaalt misschien elke maand een klein bedrag.',
       },
       related: [
-        { q: 'Mag ik de melding doen voor mijn vader?', to: '/result/wmo-kb', hint: 'hierna vaak bekeken' },
+        { q: 'Mag ik de melding doen voor mijn vader?', to: 'mag ik de melding doen voor mijn vader?', hint: 'hierna vaak bekeken' },
         { q: 'Waar gaat de brief van het CAK over?', to: '/result/cak' },
         { q: 'Kan hij een gehandicaptenparkeerkaart krijgen?', to: '/result/disabled-parking' },
       ],
@@ -1092,6 +1095,318 @@ export const ANSWERS: Record<string, Answer> = {
         script: '“Voor de meeste hulp betaalt hij een klein bedrag per maand. Het bedrag wordt nu gecontroleerd — volgens de nieuwste informatie is het €21,80 per maand. Het CAK stuurt een brief met het precieze bedrag.”',
       },
       current: 'Nog actueel',
+    },
+  },
+
+  /* ---- EXPO scenario 1 · a tree in the garden ------------------------------------------- */
+  'tree-rule-change': {
+    id: 'tree-rule-change',
+    crumb: 'tree rules changed',
+    official: {
+      headline: 'The rules changed on 1 January 2024. What was free for the neighbour then can need a permit now.',
+      body: 'With the Environment Act (Omgevingswet) the tree rules moved from the Bomenverordening 2019 to the omgevingsplan. Before 1 January 2024 a tree in a back garden outside a protected area was free up to a trunk of 30 cm. Now a [[kapvergunning]] is needed from 20 cm, and from 10 cm in a protected area. A tree that was cut down under the old rules was allowed then.',
+      conditions: ['Before 1 January 2024: back garden free up to 30 cm', 'Now: a permit from 20 cm everywhere', 'Now: a permit from 10 cm in a protected area'],
+    },
+    simple: {
+      headline: 'The rules changed in 2024. Your neighbour followed the old rules.',
+      body: 'Before 2024 you could cut down a bigger tree in your back garden without asking. Since 1 January 2024 you need a permit sooner, and in a protected area even sooner.',
+    },
+    source: { source: SRC.kb, ref: 'KCC work instruction · Green § 4.3', team: 'Green team' },
+    updated: '14 March 2026',
+    current: 'Newest version shown',
+    procedureId: 'tree-felling',
+    ruleChange: {
+      title: 'The rules changed on 1 January 2024',
+      text: 'Applications made before 1 January 2024 still follow the Bomenverordening 2019. Open the earlier version to see what applied then.',
+      by: 'Added by knowledge officer Susana · 3 Jan 2024',
+      earlierId: 'tree-felling-2023',
+    },
+    related: [
+      { q: 'What does the duty to replant mean?', to: 'what is herplantplicht?', hint: 'most looked at next' },
+      { q: 'Is the whole street protected?', to: 'is the whole street protected?' },
+      { q: 'How do I apply for the permit?', to: 'how do I apply for a tree felling permit?' },
+    ],
+    nl: {
+      crumb: 'regels bomen veranderd',
+      official: {
+        headline: 'De regels zijn op 1 januari 2024 veranderd. Wat toen voor de buurman vrij was, kan nu een vergunning nodig hebben.',
+        body: 'Met de Omgevingswet zijn de regels voor bomen van de Bomenverordening 2019 naar het omgevingsplan gegaan. Vóór 1 januari 2024 was een boom in een achtertuin buiten een beschermd gebied vrij tot een stam van 30 cm. Nu is een [[kapvergunning]] nodig vanaf 20 cm, en vanaf 10 cm in een beschermd gebied. Een boom die onder de oude regels is gekapt, mocht toen wel.',
+        conditions: ['Vóór 1 januari 2024: achtertuin vrij tot 30 cm', 'Nu: overal een vergunning vanaf 20 cm', 'Nu: een vergunning vanaf 10 cm in een beschermd gebied'],
+      },
+      simple: {
+        headline: 'De regels zijn in 2024 veranderd. Uw buurman volgde de oude regels.',
+        body: 'Vóór 2024 mocht u een grotere boom in uw achtertuin kappen zonder te vragen. Sinds 1 januari 2024 heeft u sneller een vergunning nodig, en in een beschermd gebied nog sneller.',
+      },
+      current: 'Nieuwste versie',
+      ruleChange: {
+        title: 'De regels zijn veranderd op 1 januari 2024',
+        text: 'Aanvragen van vóór 1 januari 2024 volgen nog de Bomenverordening 2019. Open de eerdere versie om te zien wat toen gold.',
+        by: 'Toegevoegd door kennisbeheerder Susana · 3 jan 2024',
+        earlierId: 'tree-felling-2023',
+      },
+      related: [
+        { q: 'Wat betekent herplantplicht?', to: 'wat is herplantplicht?', hint: 'hierna vaak bekeken' },
+        { q: 'Is de hele straat beschermd?', to: 'is de hele straat beschermd?' },
+        { q: 'Hoe vraag ik de vergunning aan?', to: 'kapvergunning aanvragen' },
+      ],
+    },
+  },
+  herplantplicht: {
+    id: 'herplantplicht',
+    crumb: 'duty to replant (herplantplicht)',
+    official: {
+      headline: 'A duty to replant (herplantplicht) means: after felling, a new tree must be planted within 12 months.',
+      body: 'The [[herplantplicht]] is a condition of the [[kapvergunning]]. The new tree goes in the same garden or nearby, and must be at least 2.5 m high when it is planted. If there is no room, the owner pays into the green fund (groenfonds) instead.',
+      conditions: ['Within 12 months after felling', 'In the same garden or nearby', 'At least 2.5 m high when planted'],
+    },
+    simple: {
+      headline: 'After cutting the tree down, you plant a new tree within a year.',
+      body: 'The new tree can go in the same garden or close by. It must be at least 2.5 metres tall. No room for it? Then you pay into a fund for new trees instead.',
+    },
+    source: { source: SRC.web, ref: 'denhaag.nl › bomen › herplanten', team: 'Green team' },
+    updated: '14 March 2026',
+    current: 'Still current',
+    procedureId: 'replanting',
+    related: [
+      { q: 'Did the tree rules change?', to: 'did the tree rules change?' },
+      { q: 'How do I apply for the permit?', to: 'how do I apply for a tree felling permit?', hint: 'most looked at next' },
+      { q: 'Where can the cut-down tree go?', to: '/result/garden-waste' },
+    ],
+    nl: {
+      crumb: 'herplantplicht',
+      official: {
+        headline: 'Herplantplicht betekent: na het kappen moet binnen 12 maanden een nieuwe boom worden geplant.',
+        body: 'De [[herplantplicht]] is een voorwaarde van de [[kapvergunning]]. De nieuwe boom komt in dezelfde tuin of in de buurt, en is bij het planten minstens 2,5 m hoog. Is er geen ruimte, dan betaalt de eigenaar in plaats daarvan aan het groenfonds.',
+        conditions: ['Binnen 12 maanden na het kappen', 'In dezelfde tuin of in de buurt', 'Minstens 2,5 m hoog bij het planten'],
+      },
+      simple: {
+        headline: 'Na het kappen plant u binnen een jaar een nieuwe boom.',
+        body: 'De nieuwe boom mag in dezelfde tuin of dichtbij. Hij moet minstens 2,5 meter hoog zijn. Geen ruimte? Dan betaalt u aan een fonds voor nieuwe bomen.',
+      },
+      current: 'Nog actueel',
+      related: [
+        { q: 'Zijn de regels voor bomen veranderd?', to: 'zijn de regels voor bomen veranderd?' },
+        { q: 'Hoe vraag ik de vergunning aan?', to: 'kapvergunning aanvragen', hint: 'hierna vaak bekeken' },
+        { q: 'Waar kan de gekapte boom heen?', to: '/result/garden-waste' },
+      ],
+    },
+  },
+  'tree-apply': {
+    id: 'tree-apply',
+    crumb: 'apply for a tree felling permit',
+    official: {
+      headline: 'The owner applies for the kapvergunning online through the Omgevingsloket, with DigiD. The decision takes up to 8 weeks.',
+      body: 'Apply before the tree is cut down. Add the address, a photo of the tree, the trunk size at 1.30 m and the reason. The municipality decides within 8 weeks; this can be extended once by 6 weeks. The fee (leges) is shown in the Omgevingsloket before the application is sent. After felling, the [[herplantplicht]] applies.',
+      conditions: ['Only the owner of the land can apply', 'Apply before cutting the tree down', 'Photo, trunk size at 1.30 m and the reason'],
+    },
+    simple: {
+      headline: 'First ask for the permit online. You get an answer within 8 weeks.',
+      body: 'Do this before you cut the tree. You need DigiD, a photo of the tree and how thick the trunk is. Only cut it down when you have the permit.',
+    },
+    source: { source: SRC.web, ref: 'denhaag.nl › bomen › kapvergunning', team: 'Green team' },
+    updated: '14 March 2026',
+    current: 'Still current',
+    procedureId: 'tree-felling',
+    related: [
+      { q: 'What does the duty to replant mean?', to: 'what is herplantplicht?' },
+      { q: 'Is the tree a danger right now?', to: '/result/tree-felling', hint: 'most looked at next' },
+      { q: 'Where can the cut-down tree go?', to: '/result/garden-waste' },
+    ],
+    nl: {
+      crumb: 'kapvergunning aanvragen',
+      official: {
+        headline: 'De eigenaar vraagt de kapvergunning online aan via het Omgevingsloket, met DigiD. Het besluit duurt maximaal 8 weken.',
+        body: 'Vraag de vergunning aan voordat de boom wordt gekapt. Voeg het adres toe, een foto van de boom, de stamdikte op 1,30 m en de reden. De gemeente beslist binnen 8 weken; dit kan één keer met 6 weken worden verlengd. De leges ziet u in het Omgevingsloket voordat u de aanvraag verstuurt. Na het kappen geldt de [[herplantplicht]].',
+        conditions: ['Alleen de eigenaar van de grond kan aanvragen', 'Aanvragen vóór het kappen', 'Foto, stamdikte op 1,30 m en de reden'],
+      },
+      simple: {
+        headline: 'Vraag eerst online de vergunning aan. U krijgt binnen 8 weken antwoord.',
+        body: 'Doe dit voordat u de boom kapt. U heeft DigiD nodig, een foto van de boom en hoe dik de stam is. Kap de boom pas als u de vergunning heeft.',
+      },
+      current: 'Nog actueel',
+      related: [
+        { q: 'Wat betekent herplantplicht?', to: 'wat is herplantplicht?' },
+        { q: 'Is de boom nu gevaarlijk?', to: '/result/tree-felling', hint: 'hierna vaak bekeken' },
+        { q: 'Waar kan de gekapte boom heen?', to: '/result/garden-waste' },
+      ],
+    },
+  },
+
+  /* ---- EXPO scenario 2 · clearing out mum’s flat ----------------------------------------- */
+  'bulky-pickup': {
+    id: 'bulky-pickup',
+    crumb: 'bulky waste pickup',
+    official: {
+      headline: 'Yes. The municipality picks up bulky waste for free, up to 2 m³ each time, on the fixed pickup day of the area.',
+      body: 'Book the pickup online with DigiD or by phone on 14070 — you can book it while the caller is on the line. The waste goes outside before 07:30 on the pickup day, not the evening before. At the end of the month it is busy because many people move: the first free day can be 2 to 3 weeks away. Bringing it to a drop-off point is always possible.',
+      conditions: ['The address is in Den Haag; family may book for the resident', 'Up to 2 m³ per pickup; for more, book twice', 'Booked in advance, outside before 07:30 on the day'],
+    },
+    simple: {
+      headline: 'Yes, the municipality picks it up for free. You book a day first.',
+      body: 'They take up to 2 cubic metres each time, on the fixed day for the street. At the end of the month you may wait 2 to 3 weeks. You can also bring it yourself.',
+    },
+    source: { source: SRC.web, ref: 'denhaag.nl › afval › grofvuil-laten-ophalen', team: 'Waste team' },
+    updated: '3 November 2026',
+    current: 'Still current',
+    procedureId: 'bulky-pickup',
+    related: [
+      { q: 'Too late? Where is the nearest drop-off point?', to: 'where is the nearest waste drop-off point?', hint: 'most looked at next' },
+      { q: 'Which day is the pickup at this address?', to: 'which day is bulky waste picked up?' },
+      { q: 'And the fridge? Is that bulky waste too?', to: 'fridge' },
+    ],
+    nl: {
+      crumb: 'grofvuil ophalen',
+      official: {
+        headline: 'Ja. De gemeente haalt grofvuil gratis op, tot 2 m³ per keer, op de vaste ophaaldag van het gebied.',
+        body: 'Maak de afspraak online met DigiD of telefonisch via 14070 — dat kan terwijl de beller aan de lijn is. Het grofvuil staat vóór 07.30 uur op de ophaaldag buiten, niet de avond ervoor. Aan het eind van de maand is het druk omdat veel mensen verhuizen: de eerste vrije dag kan 2 tot 3 weken later zijn. Zelf wegbrengen naar een afvalbrengstation kan altijd.',
+        conditions: ['Het adres is in Den Haag; familie mag voor de bewoner boeken', 'Tot 2 m³ per keer; voor meer twee keer boeken', 'Vooraf geboekt, vóór 07.30 uur buiten op de dag'],
+      },
+      simple: {
+        headline: 'Ja, de gemeente haalt het gratis op. U maakt eerst een afspraak.',
+        body: 'Ze nemen tot 2 kubieke meter per keer mee, op de vaste dag voor de straat. Aan het eind van de maand wacht u misschien 2 tot 3 weken. U kunt het ook zelf wegbrengen.',
+      },
+      current: 'Nog actueel',
+      related: [
+        { q: 'Te laat? Waar is het dichtstbijzijnde afvalbrengstation?', to: 'waar is het dichtstbijzijnde afvalbrengstation?', hint: 'hierna vaak bekeken' },
+        { q: 'Welke dag wordt het opgehaald op dit adres?', to: 'welke dag wordt grofvuil opgehaald?' },
+        { q: 'En de koelkast? Is dat ook grofvuil?', to: 'koelkast' },
+      ],
+    },
+  },
+
+  /* ---- EXPO scenario 3 · help for dad --------------------------------------------------- */
+  keukentafelgesprek: {
+    id: 'keukentafelgesprek',
+    crumb: 'keukentafelgesprek',
+    official: {
+      headline: 'A keukentafelgesprek (kitchen-table talk) is a conversation at home with a Wmo consultant about what is hard and what would help.',
+      body: 'After the [[melding]] the municipality plans the talk within 6 weeks, usually at the person’s home. The consultant asks what he can still do himself, what family or neighbours can do, and which support is needed, such as a [[woonvoorziening]]. A family member may join. After the talk he gets a written report, and then the decision.',
+      conditions: ['Within 6 weeks after the report', 'Usually at home; family may join', 'Afterwards: a written report, then the decision'],
+    },
+    simple: {
+      headline: 'Someone from the municipality comes to his home to talk about what help he needs.',
+      body: 'This talk is called a keukentafelgesprek. You can be there too. Afterwards the municipality decides what help he gets.',
+    },
+    source: { source: SRC.kb, ref: 'KCC work instruction Zorg & Welzijn § 1.3', team: 'Wmo team' },
+    updated: '6 October 2026',
+    current: 'Still current',
+    procedureId: 'wmo-support',
+    related: [
+      { q: 'Can I make the report for my father?', to: 'can I make the report for my father?', hint: 'most looked at next' },
+      { q: 'How much will he pay per month?', to: 'how much will he have to pay per month?' },
+      { q: 'What do CAK and Wmo mean?', to: 'what do CAK and Wmo mean?' },
+    ],
+    nl: {
+      crumb: 'keukentafelgesprek',
+      official: {
+        headline: 'Een keukentafelgesprek is een gesprek thuis met een Wmo-consulent over wat moeilijk is en wat zou helpen.',
+        body: 'Na de [[melding]] plant de gemeente het gesprek binnen 6 weken, meestal bij de persoon thuis. De consulent vraagt wat hij nog zelf kan, wat familie of buren kunnen doen en welke ondersteuning nodig is, zoals een [[woonvoorziening]]. Een familielid mag erbij zijn. Na het gesprek krijgt hij een verslag, en daarna het besluit.',
+        conditions: ['Binnen 6 weken na de melding', 'Meestal thuis; familie mag erbij zijn', 'Daarna: een verslag, dan het besluit'],
+      },
+      simple: {
+        headline: 'Iemand van de gemeente komt bij hem thuis praten over de hulp die hij nodig heeft.',
+        body: 'Dit gesprek heet een keukentafelgesprek. U mag er ook bij zijn. Daarna beslist de gemeente welke hulp hij krijgt.',
+      },
+      current: 'Nog actueel',
+      related: [
+        { q: 'Mag ik de melding doen voor mijn vader?', to: 'mag ik de melding doen voor mijn vader?', hint: 'hierna vaak bekeken' },
+        { q: 'Hoeveel betaalt hij per maand?', to: 'hoeveel moet hij per maand betalen?' },
+        { q: 'Wat betekenen CAK en Wmo?', to: 'wat betekenen CAK en Wmo?' },
+      ],
+    },
+  },
+  'wmo-cost': {
+    id: 'wmo-cost',
+    crumb: 'personal contribution (Wmo)',
+    official: {
+      headline: 'For most Wmo support he pays a personal contribution (eigen bijdrage) per month. The {{CAK}} collects it.',
+      body: 'The [[eigen-bijdrage]] is a fixed amount per month, whatever the support costs. Two sources give a different amount right now — see below. Some people pay nothing, for example with a low income and only a home adjustment. The {{CAK}} sends a letter with the exact amount.',
+    },
+    simple: {
+      headline: 'He pays a small amount every month for the help. The exact amount is being checked.',
+      body: 'The amount is the same every month. A letter from the CAK tells him how much. Some people do not have to pay.',
+    },
+    source: { source: SRC.kb, ref: 'KCC work instruction Zorg & Welzijn § 1.4', team: 'Wmo team' },
+    updated: '6 October 2026',
+    current: 'Newest version shown',
+    procedureId: 'wmo-contribution',
+    related: [
+      { q: 'Who is the CAK?', to: 'who is the CAK?' },
+      { q: 'Can I make the report for my father?', to: 'can I make the report for my father?', hint: 'most looked at next' },
+      { q: 'What is a keukentafelgesprek?', to: 'what is a keukentafelgesprek?' },
+    ],
+    conflict: {
+      title: 'Two sources disagree about the personal contribution',
+      rows: [
+        { source: SRC.kb, value: '€21.80 per month', updated: 'updated 6 Oct 2026', note: 'Kennisbank, 2026 amount' },
+        { source: SRC.web, value: '€20.60 per month', updated: 'updated 3 Jan 2024', note: 'Open this version', docId: 'wmo-contribution' },
+      ],
+      script: '“He pays a small amount per month for most support. The amount is being checked right now — the newest information says €21.80 per month. The CAK will send a letter with the exact amount.”',
+    },
+    nl: {
+      crumb: 'eigen bijdrage (Wmo)',
+      official: {
+        headline: 'Voor de meeste Wmo-ondersteuning betaalt hij een eigen bijdrage per maand. Het {{CAK}} int die.',
+        body: 'De [[eigen-bijdrage]] is een vast bedrag per maand, wat de ondersteuning ook kost. Twee bronnen noemen nu een ander bedrag — zie hieronder. Sommige mensen betalen niets, bijvoorbeeld met een laag inkomen en alleen een woningaanpassing. Het {{CAK}} stuurt een brief met het precieze bedrag.',
+      },
+      simple: {
+        headline: 'Hij betaalt elke maand een klein bedrag voor de hulp. Het precieze bedrag wordt gecontroleerd.',
+        body: 'Het bedrag is elke maand hetzelfde. Een brief van het CAK zegt hoeveel. Sommige mensen hoeven niet te betalen.',
+      },
+      current: 'Nieuwste versie',
+      related: [
+        { q: 'Wie is het CAK?', to: 'wie is het CAK?' },
+        { q: 'Mag ik de melding doen voor mijn vader?', to: 'mag ik de melding doen voor mijn vader?', hint: 'hierna vaak bekeken' },
+        { q: 'Wat is een keukentafelgesprek?', to: 'wat is een keukentafelgesprek?' },
+      ],
+      conflict: {
+        title: 'Twee bronnen zeggen iets anders over de eigen bijdrage',
+        rows: [
+          { source: SRC.kb, value: '€21,80 per maand', updated: 'bijgewerkt 6 okt 2026', note: 'Kennisbank, bedrag 2026' },
+          { source: SRC.web, value: '€20,60 per maand', updated: 'bijgewerkt 3 jan 2024', note: 'Open deze versie', docId: 'wmo-contribution' },
+        ],
+        script: '“Voor de meeste hulp betaalt hij een klein bedrag per maand. Het bedrag wordt nu gecontroleerd — volgens de nieuwste informatie is het €21,80 per maand. Het CAK stuurt een brief met het precieze bedrag.”',
+      },
+    },
+  },
+  'wmo-family': {
+    id: 'wmo-family',
+    crumb: 'report for a family member (Wmo)',
+    official: {
+      headline: 'Yes. A family member may make the Wmo report (melding) for him. He does not have to call himself.',
+      body: 'Take the [[melding]] on the phone now, or the family member does it online. Note the name, address and phone number of the person who needs help, and what is hard for him at home. The Wmo team calls back within 5 working days to plan the [[keukentafelgesprek]]. The family member can join the talk, also by phone or video.',
+      conditions: ['Name, address and phone number of the person who needs help', 'What is hard for him at home', 'The family member’s phone number, to join the talk'],
+    },
+    simple: {
+      headline: 'Yes, you can arrange it for your father. He does not have to call.',
+      body: 'Tell us his name, his address and what is hard for him. Within 5 working days someone calls to plan a talk at his home. You can join that talk.',
+    },
+    source: { source: SRC.kb, ref: 'KCC work instruction Zorg & Welzijn § 1', team: 'Wmo team' },
+    updated: '6 October 2026',
+    current: 'Still current',
+    procedureId: 'wmo-kb',
+    related: [
+      { q: 'What is a keukentafelgesprek?', to: 'what is a keukentafelgesprek?' },
+      { q: 'How much will he pay per month?', to: 'how much will he have to pay per month?' },
+      { q: 'What is this called in Dutch?', to: 'what is help at home called in Dutch?', hint: 'most looked at next' },
+    ],
+    nl: {
+      crumb: 'melding voor een familielid (Wmo)',
+      official: {
+        headline: 'Ja. Een familielid mag de Wmo-melding voor hem doen. Hij hoeft niet zelf te bellen.',
+        body: 'Neem de [[melding]] nu telefonisch aan, of het familielid doet het online. Noteer naam, adres en telefoonnummer van wie hulp nodig heeft, en wat thuis moeilijk is. Het Wmo-team belt binnen 5 werkdagen terug om het [[keukentafelgesprek]] te plannen. Het familielid kan bij het gesprek zijn, ook via telefoon of video.',
+        conditions: ['Naam, adres en telefoonnummer van wie hulp nodig heeft', 'Wat thuis moeilijk is', 'Het telefoonnummer van het familielid, om mee te praten'],
+      },
+      simple: {
+        headline: 'Ja, u kunt het voor uw vader regelen. Hij hoeft niet te bellen.',
+        body: 'Geef zijn naam, zijn adres en wat moeilijk voor hem is. Binnen 5 werkdagen belt iemand om een gesprek bij hem thuis te plannen. U mag bij dat gesprek zijn.',
+      },
+      current: 'Nog actueel',
+      related: [
+        { q: 'Wat is een keukentafelgesprek?', to: 'wat is een keukentafelgesprek?' },
+        { q: 'Hoeveel betaalt hij per maand?', to: 'hoeveel moet hij per maand betalen?' },
+        { q: 'Hoe heet dit in het Engels?', to: 'hulp thuis in het Engels', hint: 'hierna vaak bekeken' },
+      ],
     },
   },
 };

@@ -21,9 +21,35 @@ export interface MapAnswer {
   demo?: boolean;
   /** Results listed under the map (document ids). */
   docs?: string[];
+  /** Check the caller's address with a WebGIS check instead of the first layer (trees: every kind of protected area). */
+  check?: 'trees';
 }
 
 export const MAP_ANSWERS: Record<string, MapAnswer> = {
+  protected: {
+    id: 'protected',
+    docs: ['protected-trees-map', 'tree-felling', 'tree-kb'],
+    crumb: 'protected trees and areas',
+    kind: 'areas',
+    check: 'trees',
+    headline: 'Protection is for a whole area, not for one house. Inside a protected cityscape, the urban green network or along the main tree structure, the stricter tree rules apply to every garden.',
+    body: 'There a tree needs a permit from a trunk of 10 cm instead of 20 cm. Fill in the caller’s address to see if it is inside, and open the WebGIS to see the whole street.',
+    nl: {
+      crumb: 'beschermde bomen en gebieden',
+      headline: 'Bescherming geldt voor een heel gebied, niet voor één huis. In een beschermd stadsgezicht, de stedelijke groene hoofdstructuur of langs de hoofdboomstructuur gelden de strengere bomenregels voor elke tuin.',
+      body: 'Daar is voor een boom al vanaf een stam van 10 cm een vergunning nodig, in plaats van 20 cm. Vul het adres van de beller in om te zien of het erin ligt, en open de WebGIS voor de hele straat.',
+    },
+    layers: ['cityscapes', 'green', 'trees'],
+    center: [4.2785, 52.0918],
+    zoom: 14.2,
+    inside: 'is inside a protected area',
+    outside: 'is not in a protected area. The normal limit of 20 cm applies',
+    related: [
+      { q: 'Cutting down a tree: do I need a permit?', to: 'chop down a tree in my garden', hint: 'most looked at next' },
+      { q: 'What does the duty to replant mean?', to: 'what is herplantplicht?' },
+      { q: 'Did the tree rules change?', to: 'did the tree rules change?' },
+    ],
+  },
   dropoff: {
     id: 'dropoff',
     docs: ['bulky-dropoff', 'dropoff-points', 'bulky-pickup'],

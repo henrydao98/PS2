@@ -10,7 +10,7 @@ import type { Factor, Flow } from '../../data/flows';
 import { useLang } from '../../lib/i18n';
 import { useStore } from '../../lib/store';
 import { checkProtectedTrees, type TreeCheck } from '../../map/checks';
-import { geocode, lookupAddress, suggestAddress, type AddressHit, type LngLat } from '../../map/geo';
+import { geocode, knownAddress, lookupAddress, readCaller, suggestAddress, writeCaller, type AddressHit, type LngLat } from '../../map/geo';
 
 const MiniMap = lazy(() => import('../../map/MiniMap'));
 
@@ -64,8 +64,14 @@ export default function NarrowView({ flow, query, via, term }: { flow: Flow; que
       setSel((s) => omit(omit(s, 'protected'), 'protectedName'));
       return;
     }
+    writeCaller({ label, at: pt });
     if (f.check === 'trees') {
-      const check = await checkProtectedTrees(pt);
+      const check = await checkProtectedTrees(pt).catch(() => null);
+      if (!check) {
+        setAddr({ label, error: t('The WebGIS could not be reached. Check the map later, or ask if the house is in a protected area.') });
+        setSel((s) => omit(omit(s, 'protected'), 'protectedName'));
+        return;
+      }
       setAddr({ label, at: pt, check });
       setSel((s) => ({ ...s, protected: check.protected ? 'yes' : 'no', ...(check.name ? { protectedName: check.name } : {}) }));
     } else setAddr({ label, at: pt });
@@ -108,7 +114,7 @@ export default function NarrowView({ flow, query, via, term }: { flow: Flow; que
 
       {via && term && (
         <Reveal delay={0.06}>
-          <div className="matched" role="note">
+          <div className="matched" role="note" data-tour="matched">
             <span className="matched__their">“{via}”</span>
             <IconArrowRight size={16} />
             <span>
@@ -121,7 +127,7 @@ export default function NarrowView({ flow, query, via, term }: { flow: Flow; que
       <div className="grid-narrow">
         {/* ---- Left: narrow panel ---- */}
         <Reveal delay={0.08} as="aside">
-          <div className="narrow" aria-label={t('Narrow this answer')}>
+          <div className="narrow" aria-label={t('Narrow this answer')} data-tour="factors">
             <div className="narrow__head">
               <div className="row row--between">
                 <span className="t-strong">{t('Narrow this answer')}</span>
@@ -160,7 +166,7 @@ export default function NarrowView({ flow, query, via, term }: { flow: Flow; que
         </Reveal>
 
         {/* ---- Middle: answer + ranked results ---- */}
-        <div>
+        <div data-tour="narrow-results">
           <AnimatePresence mode="popLayout">
             {result.answer && (
               <motion.section
@@ -342,6 +348,8 @@ function FactorRow({
   const { t } = useLang();
   const [addr, setAddr] = useState(value || '');
   const [hits, setHits] = useState<AddressHit[]>([]);
+  // An address the caller gave earlier in this call (e.g. on a map answer).
+  const [earlier] = useState(() => (f.kind === 'address' ? readCaller() : null));
   useEffect(() => {
     if (f.kind !== 'address' || addr.trim().length < 3 || addr === value) {
       setHits([]);
@@ -358,8 +366,11 @@ function FactorRow({
   const submitAddr = (e: FormEvent) => {
     e.preventDefault();
     if (!addr.trim()) return;
-    if (addr.trim() === EXAMPLE_ADDRESS.label || /voorbeeldstraat/i.test(addr)) onAddress(EXAMPLE_ADDRESS.label, EXAMPLE_ADDRESS.lngLat);
-    else onAddress(addr.trim());
+    const known = knownAddress(addr);
+    if (known) {
+      setAddr(known.label);
+      onAddress(known.label, known.at);
+    } else onAddress(addr.trim());
   };
   const pickHit = async (h: AddressHit) => {
     setAddr(h.label);
@@ -431,10 +442,17 @@ function FactorRow({
                     <button type="submit" className="btn btn--primary btn--sm">
                       {t('Check address')}
                     </button>
-                    <button type="button" className="btn btn--ghost btn--sm" onClick={() => (setAddr(EXAMPLE_ADDRESS.label), onAddress(EXAMPLE_ADDRESS.label, EXAMPLE_ADDRESS.lngLat))}>
-                      {t('Use example')}
-                    </button>
+                    {earlier && earlier.label !== value ? (
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => (setAddr(earlier.label), onAddress(earlier.label, earlier.at))}>
+                        {t('Use')} {earlier.label}
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => (setAddr(EXAMPLE_ADDRESS.label), onAddress(EXAMPLE_ADDRESS.label, EXAMPLE_ADDRESS.lngLat))}>
+                        {t('Use example')}
+                      </button>
+                    )}
                   </div>
+                  {earlier && earlier.label !== value && <p className="t-meta">{t('The caller gave this address earlier in the call.')}</p>}
                   {f.check === 'trees' && <p className="t-meta">{t('The WebGIS checks protected cityscapes, the urban green network and protected tree rows.')}</p>}
                 </form>
               ) : (

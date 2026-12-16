@@ -77,3 +77,12 @@ export const IconFlag = ({ size = 16, ...p }: P) => (
 export const IconPhone = ({ size = 16, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></svg>
 );
+export const IconHelp = ({ size = 16, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14" /><path d="M12 17.5v.01" /></svg>
+);
+export const IconSend = ({ size = 16, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 12 20 4l-6 16-3-7-7-1z" /></svg>
+);
+export const IconSparkle = ({ size = 16, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></svg>
+);

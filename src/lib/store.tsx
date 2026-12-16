@@ -21,6 +21,9 @@ interface Store {
   scenario: ScenarioState | null;
   setScenario: (s: ScenarioState | null) => void;
   resetDemo: () => void;
+  /** The help panel (assistant, introduction, tips). */
+  helpOpen: boolean;
+  setHelpOpen: (v: boolean) => void;
 }
 
 export interface ScenarioState { id: string; step: number; min?: boolean }
@@ -62,6 +65,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const timer = useRef<number>();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -113,8 +117,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       scenario,
       setScenario,
       resetDemo: () => setReports(SEED_REPORTS),
+      helpOpen,
+      setHelpOpen,
     }),
-    [reports, addReport, toast, showToast, drawerOpen, reportDraft, drawerQuery, scenario, setScenario],
+    [reports, addReport, toast, showToast, drawerOpen, reportDraft, drawerQuery, scenario, setScenario, helpOpen],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

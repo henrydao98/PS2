@@ -24,12 +24,15 @@ export function Reveal({
   className,
   as = 'div',
   inView = false,
+  tour,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
   as?: 'div' | 'section' | 'li' | 'aside' | 'header';
   inView?: boolean;
+  /** Target for the onboarding tips (`data-tour`). */
+  tour?: string;
 }) {
   const reduce = useReducedMotion();
   const M = motion[as];
@@ -39,6 +42,7 @@ export function Reveal({
   return (
     <M
       className={className}
+      data-tour={tour}
       variants={v}
       initial="hidden"
       {...(inView ? { whileInView: 'show', viewport: { once: true, margin: '-48px' } } : { animate: 'show' })}
@@ -54,17 +58,21 @@ export function Stagger({
   as = 'div',
   delay = 0,
   step = 0.048,
+  tour,
 }: {
   children: ReactNode;
   className?: string;
   as?: 'div' | 'ul' | 'ol' | 'section';
   delay?: number;
   step?: number;
+  /** Target for the onboarding tips (`data-tour`). */
+  tour?: string;
 }) {
   const M = motion[as];
   return (
     <M
       className={className}
+      data-tour={tour}
       initial="hidden"
       animate="show"
       variants={{ hidden: {}, show: { transition: { staggerChildren: step, delayChildren: delay } } }}

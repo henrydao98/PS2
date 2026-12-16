@@ -123,8 +123,28 @@ export async function reverseGeocode(pt: LngLat): Promise<string | null> {
   }
 }
 
+/* Addresses used in the demo scripts work without the address service, so a demo never depends on the network. */
+const KNOWN: Record<string, { label: string; at: LngLat }> = {
+  'statenlaan 84': { label: 'Statenlaan 84', at: [4.27399, 52.09337] },
+  'voorbeeldstraat 1': { label: 'Statenlaan 84', at: [4.27399, 52.09337] },
+};
+
+/** A demo address, written in any common way: "Statenlaan 84, Den Haag", "statenlaan 84 2582GS". */
+export function knownAddress(q: string) {
+  const k = q
+    .toLowerCase()
+    .replace(/[,.]/g, ' ')
+    .replace(/\b(den haag|'?s-gravenhage|the hague)\b/g, ' ')
+    .replace(/\b\d{4}\s?[a-z]{2}\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return KNOWN[k] ?? KNOWN[k.replace(/, .*$/, '')] ?? null;
+}
+
 /** Geocode free text to the best Den Haag match. */
 export async function geocode(q: string): Promise<{ label: string; at: LngLat } | null> {
+  const known = knownAddress(q);
+  if (known) return known;
   const hits = await suggestAddress(q);
   if (!hits.length) return null;
   const at = await lookupAddress(hits[0].id);
@@ -283,4 +303,29 @@ export function describeUnit(legend: string) {
   if (!words.length) return 'Sand and clay';
   const s = words.slice(0, 3).join(' on ');
   return s[0].toUpperCase() + s.slice(1);
+}
+
+/* ---- the caller's address, remembered for the rest of the call -------------------------------
+   Typed once (in a question, a map answer or the address check), it fills in on the next answer
+   that needs it. Kept in this browser tab only, for 30 minutes. */
+const CALLER_KEY = 'dejavu.caller.v1';
+const CALLER_TTL = 30 * 60 * 1000;
+export type CallerAt = { label: string; at: LngLat };
+
+export function readCaller(): CallerAt | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(CALLER_KEY) || 'null') as (CallerAt & { t: number }) | null;
+    return v && Date.now() - v.t < CALLER_TTL && Array.isArray(v.at) ? { label: v.label, at: v.at } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCaller(c: CallerAt | null) {
+  try {
+    if (c) sessionStorage.setItem(CALLER_KEY, JSON.stringify({ ...c, t: Date.now() }));
+    else sessionStorage.removeItem(CALLER_KEY);
+  } catch {
+    /* private mode */
+  }
 }

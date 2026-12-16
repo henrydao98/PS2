@@ -37,7 +37,7 @@ export default function Home() {
           <Reveal delay={0.24}>
             <h2 className="t-subtitle" style={{ marginBottom: 'var(--space-2)' }}>{t('Most asked today')}</h2>
           </Reveal>
-          <Stagger as="ul" className="qlist" delay={0.28}>
+          <Stagger as="ul" className="qlist" delay={0.28} tour="most-asked">
             {MOST_ASKED.map((m) => (
               <Item as="li" key={m.q} className="qlist__item">
                 <Link to={toHref(m.to)} className="qlist__link">

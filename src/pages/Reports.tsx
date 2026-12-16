@@ -31,7 +31,7 @@ export default function Reports() {
           <Stagger className="stack-2" delay={0.08} step={0.064}>
             {reports.map((r, i) => (
               <Item key={r.id}>
-                <article className="card" style={{ marginTop: i === 0 ? 'var(--space-4)' : 0 }}>
+                <article className="card" style={{ marginTop: i === 0 ? 'var(--space-4)' : 0 }} data-tour={i === 0 ? 'reports-list' : undefined}>
                   <div className="row row--between" style={{ alignItems: 'flex-start' }}>
                     <h2 className="t-subtitle" style={{ fontSize: 'var(--text-lg)', lineHeight: 'var(--lh-md)' }}>
                       {r.title}

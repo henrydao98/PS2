@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Déjà vu — Design tokens
+   WEGWIJS — Design tokens
    Every spacing, size and line-height is a multiple of 8px.
    A 4px half-step (--space-0-5) exists ONLY for optical gaps inside
    compact controls (icon ↔ label, badge padding). Layout never uses it.
@@ -146,6 +146,8 @@
   --z-overlay: 40;
   --z-drawer: 50;
   --z-toast: 60;
+  --z-coach: 70;     /* onboarding tips */
+  --z-welcome: 80;   /* first-visit introduction */
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -66,7 +66,7 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
     <>
       {via && (
         <Reveal delay={0.04}>
-          <div className="callout callout--warning callout--strip" style={{ marginTop: 'var(--space-2)' }}>
+          <div className="callout callout--warning callout--strip" style={{ marginTop: 'var(--space-2)' }} data-tour="searched-as">
             <span className="callout__label">{t('SEARCHED AS')}</span>
             <span>“{via}”</span>
             <IconArrowRight />
@@ -110,7 +110,7 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
             )}
           </AnimatePresence>
           {!isTopics && (
-            <label className="row" style={{ marginTop: 'var(--space-1)', cursor: 'pointer', fontSize: 'var(--text-sm)' }}>
+            <label className="row" style={{ marginTop: 'var(--space-1)', cursor: 'pointer', fontSize: 'var(--text-sm)' }} data-tour="outdated">
               <input type="checkbox" className="sr-only" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
               <span className={`checkbox${showHidden ? ' is-on' : ''}`} style={{ width: 'var(--space-2)', height: 'var(--space-2)', borderRadius: 2 }} aria-hidden>
                 <IconCheck size={12} />
@@ -123,7 +123,7 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
 
       {isTopics && (
         <Reveal delay={0.1}>
-          <div className="broad" role="note">
+          <div className="broad" role="note" data-tour="broad">
             <strong>
               “{res.term}” {t('is a broad word.')}
             </strong>{' '}
@@ -134,7 +134,7 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
 
       <div className={`grid-results${hasMap ? ' grid-results--map' : ''}`}>
         <Reveal delay={0.12} as="aside">
-          <nav aria-label="Filter by topic" className="facets">
+          <nav aria-label="Filter by topic" className="facets" data-tour="facets">
             <button type="button" className={`facet${topic === 'All' ? ' is-active' : ''}`} onClick={() => setTopic('All')}>
               <span className="facet__name" style={{ paddingLeft: topic === 'All' ? 'var(--space-1)' : 0 }}>
                 {t('All results')}
@@ -194,8 +194,8 @@ export default function ResultsView({ res, query }: { res: R; query: string }) {
                 </Link>
               </div>
             )}
-            {list.map((d) => (
-              <ResultCard key={d.id} doc={d} showTopic={isTopics} />
+            {list.map((d, i) => (
+              <ResultCard key={d.id} doc={d} showTopic={isTopics} tour={i === 0 ? 'results-list' : undefined} />
             ))}
           </Stagger>
         </LayoutGroup>

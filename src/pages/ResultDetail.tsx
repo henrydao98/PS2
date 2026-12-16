@@ -56,7 +56,7 @@ export default function ResultDetail() {
           </Reveal>
 
           <Reveal delay={0.08}>
-            <div className="card source-box" style={{ marginTop: 'var(--space-3)' }}>
+            <div className="card source-box" style={{ marginTop: 'var(--space-3)' }} data-tour="detail-source">
               <div className="source-box__top">
                 <SourceBadge source={doc.source} />
                 <span className="t-meta" style={{ color: 'var(--ink-600)' }}>
@@ -91,7 +91,7 @@ export default function ResultDetail() {
           )}
 
           <Reveal delay={0.16}>
-            <div className="tabs" role="tablist" style={{ marginTop: 'var(--space-4)' }}>
+            <div className="tabs" role="tablist" style={{ marginTop: 'var(--space-4)' }} data-tour="detail-tabs">
               {tabs.map((tb) => (
                 <button key={tb.id} role="tab" aria-selected={tab === tb.id} className="tab" onClick={() => setTab(tb.id)}>
                   {tb.label}
@@ -181,7 +181,7 @@ export default function ResultDetail() {
 
           <hr style={{ border: 0, borderTop: 'var(--border-1)', margin: 'var(--space-6) 0 var(--space-3)' }} />
           {doc.missing ? (
-            <div className="missing">
+            <div className="missing" data-tour="detail-report">
               <span className="missing__icon" aria-hidden>
                 <IconFlag size={20} />
               </span>
@@ -194,7 +194,7 @@ export default function ResultDetail() {
               </button>
             </div>
           ) : (
-            <button type="button" className="link" onClick={() => openReport({ title: `${t('Something wrong on')} “${doc.title}”` })}>
+            <button type="button" className="link" data-tour="detail-report" onClick={() => openReport({ title: `${t('Something wrong on')} “${doc.title}”` })}>
               {t('Something wrong or missing? Report it')}
             </button>
           )}

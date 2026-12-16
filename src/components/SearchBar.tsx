@@ -228,7 +228,7 @@ export function SearchBar({ initial = '', autoFocus = false }: { initial?: strin
 
   return (
     <div className="search-wrap">
-      <form className={`search${show ? ' is-suggesting' : ''}`} role="search" onSubmit={submit}>
+      <form className={`search${show ? ' is-suggesting' : ''}`} role="search" onSubmit={submit} data-tour="search">
         <IconSearch className="search__icon" />
         <label htmlFor="q" className="sr-only">
           {t('Search for a question or a word')}
@@ -279,6 +279,7 @@ export function SearchBar({ initial = '', autoFocus = false }: { initial?: strin
         <button
           type="button"
           className={`mic${live ? ' is-live' : ''}`}
+          data-tour="mic"
           aria-pressed={live}
           aria-label={live ? t('Stop listening') : t('Say it instead of typing')}
           title={live ? t('Stop listening') : t('Say it instead of typing')}

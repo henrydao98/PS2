@@ -62,6 +62,25 @@ export default function ScenarioGuide() {
         {!min && (
           <div className="guide__body">
             {scenario.step === 0 && <p className="guide__quote">{s.quote}</p>}
+            <details className="guide__info">
+              <summary>If they ask the caller</summary>
+              <dl>
+                {s.details.map((d) => (
+                  <div key={d.ask}>
+                    <dt>{d.ask}</dt>
+                    <dd>{d.answer}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p>
+                <strong>Stuck?</strong> {s.hint}
+              </p>
+              {s.end && (
+                <p>
+                  <strong>Ends with</strong> {s.end}
+                </p>
+              )}
+            </details>
             <ol className="guide__steps">
               {s.steps.map((st, i) => (
                 <li key={i} className={i === scenario.step ? 'is-now' : i < scenario.step ? 'is-done' : ''}>
