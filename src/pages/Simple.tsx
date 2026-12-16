@@ -12,6 +12,9 @@ const TOPIC_QUERY: Record<string, string> = {
   Housing: 'rent out a room',
   Mobility: 'charging points',
   Objections: 'how long does an objection take?',
+  Trees: 'chop down a tree in my garden',
+  Care: 'Wmo',
+  Waste: 'waste',
 };
 
 export function Topics() {
@@ -27,7 +30,7 @@ export function Topics() {
             </p>
           </Reveal>
           <Stagger className="ds-topic-grid" delay={0.08}>
-            {Object.entries(TOPIC_INFO).map(([t, info]) => (
+            {Object.entries(TOPIC_INFO).filter(([, info]) => !info.parent).map(([t, info]) => (
               <Item key={t}>
                 <Link className="card card--interactive" to={`/search?q=${encodeURIComponent(TOPIC_QUERY[t] ?? t)}`} style={{ height: '100%' }}>
                   <div className="row row--between">
@@ -61,7 +64,7 @@ export function About() {
           <Reveal>
             <p className="t-overline t-overline--green" style={{ marginTop: 'var(--space-3)' }}>About this tool</p>
             <h1 className="t-display" style={{ marginTop: 'var(--space-1)', maxWidth: 800 }}>
-              Déjà vu helps customer service find the right answer — and say where it comes from.
+              WEGWIJS helps customer service find the right answer — and say where it comes from.
             </h1>
             <p className="t-lead" style={{ marginTop: 'var(--space-3)', maxWidth: 800, color: 'var(--ink-600)' }}>
               Built for agents of the KCC (Klant Contact Centrum) during a live call. This is a research prototype; it is not an official website of the municipality, and the content is for testing only.

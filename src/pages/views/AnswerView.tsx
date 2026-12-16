@@ -1,15 +1,27 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconCheck, IconCheckCircle, IconChevron, IconChevronDown, IconClock, IconClose, IconPhone, IconWarning } from '../../components/Icons';
+import { IconCheck, IconCheckCircle, IconChevron, IconChevronDown, IconClock, IconPhone, IconWarning } from '../../components/Icons';
 import { EASE, Item, Reveal, Stagger } from '../../components/Motion';
 import { RelatedPanel, Segmented, SourceBadge } from '../../components/ui';
-import { TERMS, type Answer } from '../../data/content';
+import RichText from '../../components/RichText';
+import type { Answer, Related } from '../../data/content';
+import { useLang, type Lang } from '../../lib/i18n';
+import { toHref } from '../../lib/search';
 import { useStore } from '../../lib/store';
 
-/* Narrowing questions that sit on top of a direct answer ("Narrow this answer · n questions") */
+/* Narrowing questions that sit on top of a direct answer ("Narrow this answer · n questions").
+   An override replaces the general answer once what is filled in changes it; it can add next steps. */
 type Narrow = { id: string; label: string; options: string[] }[];
-const NARROW: Record<string, { questions: Narrow; override: (s: Record<string, string>) => { headline: string; body: string } | null }> = {
+interface Override {
+  headline: string;
+  body: string;
+  /** Next steps shown under the answer. */
+  links?: Related[];
+  /** A "report" button, e.g. for information that is missing. */
+  report?: { label: string; title: string; note?: string };
+}
+const NARROW: Record<string, { questions: Narrow; override: (s: Record<string, string>, lang: Lang) => Override | null }> = {
   dormer: {
     questions: [
       { id: 'roof', label: 'Which side of the roof?', options: ['Rear', 'Front or side', 'Doesn’t know'] },
@@ -39,15 +51,124 @@ const NARROW: Record<string, { questions: Narrow; override: (s: Record<string, s
     },
   },
   objection: { questions: [], override: () => null },
+
+  /* EXPO scenario 2: what the agent asks the caller */
+  'bulky-pickup': {
+    questions: [
+      { id: 'resident', label: 'Does the person live in Den Haag?', options: ['Yes', 'Yes, family arranges it', 'No'] },
+      { id: 'what', label: 'What has to go?', options: ['Furniture and mattresses', 'Also a fridge or other appliance'] },
+      { id: 'amount', label: 'How much is it?', options: ['Up to 2 m³ (a small trailer)', 'More, like a small van full', 'Doesn’t know'] },
+      { id: 'when', label: 'When must it be gone?', options: ['No rush', 'This month'] },
+    ],
+    override: (s, lang) => {
+      const nl = lang === 'nl';
+      if (s.resident === 'No') {
+        return nl
+          ? { headline: 'Alleen inwoners van Den Haag kunnen grofvuil laten ophalen.', body: 'De spullen staan in een andere gemeente. Die gemeente regelt het grofvuil daar.' }
+          : { headline: 'Only residents of Den Haag can book a bulky waste pickup.', body: 'The things are in another municipality. That municipality arranges bulky waste there.' };
+      }
+      const late = s.when === 'This month';
+      const big = s.amount?.startsWith('More');
+      const fridge = s.what?.startsWith('Also');
+      const family = s.resident === 'Yes, family arranges it';
+      if (!late && !big && !fridge && !family) return null;
+      const parts: string[] = [];
+      const links: Related[] = [];
+      if (family) parts.push(nl ? 'Een familielid mag de afspraak maken voor de bewoner, met het adres van de bewoner.' : 'A family member can book the pickup for the resident, with the resident’s address.');
+      if (big) parts.push(nl ? 'Meer dan 2 m³ zijn twee ophaalbeurten: boek twee data, of breng het naar een afvalbrengstation. Een bestelbus mag daar.' : 'More than 2 m³ is two pickups: book two dates, or bring it to a drop-off point. A van is allowed there.');
+      if (late) parts.push(nl ? 'Aan het eind van de maand is de eerste vrije dag vaak 2 tot 3 weken later. Moet het deze maand weg, breng het dan zelf naar een afvalbrengstation.' : 'At the end of the month the first free day is often 2 to 3 weeks away. If it must be gone this month, bring it to a drop-off point.');
+      if (fridge) parts.push(nl ? 'Over koelkasten en andere apparaten staat niets op de pagina. Ga niet gokken: meld de ontbrekende informatie en zeg dat we erop terugkomen.' : 'The page says nothing about fridges or other appliances. Don’t guess: report the missing information and tell the caller you will get back to them.');
+      if (late || big) links.push({ q: nl ? 'Waar is het dichtstbijzijnde afvalbrengstation?' : 'Where is the nearest drop-off point?', to: nl ? 'waar is het dichtstbijzijnde afvalbrengstation?' : 'where is the nearest waste drop-off point?' });
+      const headline = late
+        ? nl
+          ? 'Ophalen is deze maand waarschijnlijk te laat. Zelf wegbrengen is sneller.'
+          : 'A pickup is probably too late this month. Bringing it yourself is faster.'
+        : big
+          ? nl
+            ? 'Ja, het kan worden opgehaald — maar meer dan 2 m³ zijn twee ophaalbeurten.'
+            : 'Yes, it can be picked up — but more than 2 m³ needs two pickups.'
+          : fridge
+            ? nl
+              ? 'De meubels kunnen worden opgehaald. Over de koelkast staat niets.'
+              : 'The furniture can be picked up. Nothing is written about the fridge.'
+            : nl
+              ? 'Ja, het wordt gratis opgehaald. Een familielid mag de afspraak maken.'
+              : 'Yes, it is picked up for free. A family member can book it.';
+      return {
+        headline,
+        body: parts.join(' '),
+        links,
+        report: fridge
+          ? { label: nl ? 'Meld ontbrekende informatie' : 'Report missing information', title: 'Missing information on “Book a bulky waste pickup”', note: 'Fridges, freezers and other electrical appliances are not mentioned on this page.' }
+          : undefined,
+      };
+    },
+  },
+
+  /* EXPO scenario 3: what the agent asks the caller */
+  'wmo-help': {
+    questions: [
+      { id: 'lives', label: 'Does he live in Den Haag?', options: ['Yes', 'No', 'Doesn’t know'] },
+      { id: 'family', label: 'Can family or neighbours help?', options: ['No', 'Sometimes', 'Yes, every day'] },
+      { id: 'who', label: 'Who is calling?', options: ['He himself', 'A family member', 'Someone else (neighbour, carer)'] },
+    ],
+    override: (s, lang) => {
+      const nl = lang === 'nl';
+      if (s.lives === 'No') {
+        return nl
+          ? { headline: 'De gemeente waar hij woont regelt dit.', body: 'Wmo-ondersteuning komt van de gemeente waar iemand ingeschreven staat (BRP). Geef de beller het nummer van die gemeente.' }
+          : { headline: 'The municipality where he lives handles this.', body: 'Wmo support comes from the municipality where the person is registered (BRP). Give the caller the number of that municipality.' };
+      }
+      const familyCalls = s.who === 'A family member';
+      const other = s.who?.startsWith('Someone else');
+      const tail = familyCalls
+        ? nl
+          ? ' Als familielid mag de beller de [[melding]] nu voor hem doen.'
+          : ' As a family member, the caller can make the [[melding]] for him now.'
+        : other
+          ? nl
+            ? ' Een buur of mantelzorger mag de vraag doorgeven; het Wmo-team belt hem daarna zelf om het te bevestigen.'
+            : ' A neighbour or carer can pass the question on; the Wmo team then calls him to confirm.'
+          : '';
+      const links: Related[] = familyCalls ? [{ q: nl ? 'Mag ik de melding doen voor mijn vader?' : 'Can I make the report for my father?', to: nl ? 'mag ik de melding doen voor mijn vader?' : 'can I make the report for my father?' }] : [];
+      if (s.family === 'Yes, every day') {
+        return {
+          headline: nl ? 'Hij kan nog steeds hulp krijgen, maar wat familie doet telt mee.' : 'He can still get support, but what family already does counts.',
+          body:
+            (nl
+              ? 'In het [[keukentafelgesprek]] kijkt de consulent eerst wat familie en buren al doen. Ondersteuning is voor wat zij niet kunnen, zoals een traplift.'
+              : 'In the [[keukentafelgesprek]] the consultant first looks at what family and neighbours already do. Support is for what they cannot do, such as a stairlift.') + tail,
+          links,
+        };
+      }
+      if (s.lives === 'Yes' && (s.family === 'No' || s.family === 'Sometimes')) {
+        return {
+          headline: nl ? 'Ja. Hij voldoet aan de eerste voorwaarden voor Wmo-ondersteuning, zoals een traplift.' : 'Yes. He meets the first conditions for Wmo support, such as a stairlift.',
+          body:
+            (nl
+              ? 'Hij woont in Den Haag en familie of buren kunnen niet genoeg helpen. Na de melding heeft de gemeente binnen 6 weken een [[keukentafelgesprek]] met hem en beslist daarna.'
+              : 'He lives in Den Haag and family or neighbours cannot help enough. After the report the municipality has a [[keukentafelgesprek]] with him within 6 weeks, and then decides.') + tail,
+          links,
+        };
+      }
+      if (familyCalls || other) {
+        return { headline: nl ? 'Ja, de gemeente kan helpen. De melding kan via de beller.' : 'Yes, the municipality can help. The report can go through the caller.', body: (nl ? 'Vul ook in of hij in Den Haag woont en of familie kan helpen.' : 'Also fill in whether he lives in Den Haag and whether family can help.') + tail, links };
+      }
+      return null;
+    },
+  },
 };
 
-export default function AnswerView({ answer, query }: { answer: Answer; query: string }) {
+export default function AnswerView({ answer: base, query }: { answer: Answer; query: string }) {
+  const { lang, t } = useLang();
+  // Dutch screen → the caller hears the Dutch version, where one exists
+  const answer: Answer = lang === 'nl' && base.nl ? { ...base, ...base.nl, conflict: base.nl.conflict ?? base.conflict, current: base.nl.current ?? base.current } : base;
   const [mode, setMode] = useState<'simple' | 'official'>('official');
   const [narrowOpen, setNarrowOpen] = useState(false);
   const [sel, setSel] = useState<Record<string, string>>({});
   const { openReport, showToast } = useStore();
   const cfg = NARROW[answer.id];
-  const override = cfg?.override(sel) ?? null;
+  const override = cfg?.override(sel, lang) ?? null;
   const filled = Object.keys(sel).length;
 
   const headline = override ? override.headline : mode === 'simple' ? answer.simple.headline : answer.official.headline;
@@ -57,12 +178,12 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
     <>
       {cfg && cfg.questions.length > 0 && (
         <Reveal delay={0.04}>
-          <button type="button" className="narrow-bar" aria-expanded={narrowOpen} onClick={() => setNarrowOpen((v) => !v)}>
+          <button type="button" className="narrow-bar" data-tour="narrow" aria-expanded={narrowOpen} onClick={() => setNarrowOpen((v) => !v)}>
             <span>
-              <span className="t-strong">Narrow this answer</span>
+              <span className="t-strong">{t('Narrow this answer')}</span>
               <span className="t-meta">
                 {' '}
-                · {filled ? `${filled} of ${cfg.questions.length} filled` : `${cfg.questions.length} questions`}
+                · {filled ? `${filled} ${t('of')} ${cfg.questions.length} ${t('filled')}` : `${cfg.questions.length} ${t('questions')}`}
               </span>
             </span>
             <IconChevronDown />
@@ -80,7 +201,7 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
                   {cfg.questions.map((qq) => (
                     <div key={qq.id}>
                       <p className="t-strong" style={{ marginBottom: 'var(--space-1)' }}>
-                        {qq.label}
+                        {t(qq.label)}
                       </p>
                       <div className="chips">
                         {qq.options.map((o) => (
@@ -92,17 +213,17 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
                             onClick={() => setSel((s) => (s[qq.id] === o ? omit(s, qq.id) : { ...s, [qq.id]: o }))}
                           >
                             {sel[qq.id] === o && <IconCheck />}
-                            {o}
+                            {t(o)}
                           </button>
                         ))}
                       </div>
                     </div>
                   ))}
                   <div className="row" style={{ gridColumn: '1 / -1' }}>
-                    <span className="t-meta">Fill in what you know. You can skip the rest. Nothing is saved.</span>
+                    <span className="t-meta">{t('Fill in what you know. You can skip the rest. Nothing is saved.')}</span>
                     {filled > 0 && (
                       <button type="button" className="link link--green" onClick={() => setSel({})}>
-                        Clear all
+                        {t('Clear all')}
                       </button>
                     )}
                   </div>
@@ -116,14 +237,15 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
       <div className="grid-answer">
         <div className="stack-3">
           <Reveal delay={0.08} className="answer__head">
-            <span className="t-overline t-overline--green">Direct answer</span>
+            <span className="t-overline t-overline--green">{t('Direct answer')}</span>
             <Segmented
-              label="Wording"
+              tour="wording"
+              label={t('Wording')}
               value={mode}
               onChange={setMode}
               options={[
-                { value: 'simple', label: 'Simpler' },
-                { value: 'official', label: 'Official wording' },
+                { value: 'simple', label: t('Make it simpler') },
+                { value: 'official', label: t('Official wording') },
               ]}
             />
           </Reveal>
@@ -131,25 +253,38 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={headline}
+              data-tour="answer"
               className="stack-2"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.24, ease: EASE }}
             >
-              {/* Research (task 3): one control only. The simple version gets a quiet note, not a second toggle or link. */}
-              {mode === 'simple' && !override && <p className="t-meta">Plain-language version. Switch to Official wording above if the caller needs the exact text.</p>}
               <motion.h1 className="t-headline" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE, delay: 0.08 }}>
-                {headline}
+                <RichText text={headline} />
               </motion.h1>
               <p className="t-lead answer__body">
                 <RichText text={body} />
               </p>
+              {override && (override.links?.length || override.report) ? (
+                <div className="row" style={{ gap: 'var(--space-2)' }}>
+                  {override.links?.map((l) => (
+                    <Link key={l.to} className="btn btn--secondary btn--sm" to={toHref(l.to)}>
+                      {l.q} <IconChevron />
+                    </Link>
+                  ))}
+                  {override.report && (
+                    <button type="button" className="btn btn--primary btn--sm" onClick={() => openReport({ title: override.report!.title, note: override.report!.note, query })}>
+                      {override.report.label}
+                    </button>
+                  )}
+                </div>
+              ) : null}
               {override && (
                 <p className="t-meta">
-                  Based on what you filled in.{' '}
+                  {t('Based on what you filled in.')}{' '}
                   <button type="button" className="link link--green" onClick={() => setSel({})}>
-                    Show the general answer
+                    {t('Show the general answer')}
                   </button>
                 </p>
               )}
@@ -159,7 +294,7 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
           {mode === 'official' && !override && answer.official.conditions && (
             <Reveal delay={0.16}>
               <div className="card card--quiet">
-                <p className="t-overline">Conditions</p>
+                <p className="t-overline">{t('Conditions')}</p>
                 <Stagger as="ul" className="checks stack-1 checks--spaced" delay={0.24}>
                   {answer.official.conditions.map((c) => (
                     <Item as="li" key={c}>
@@ -180,8 +315,8 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
                 </p>
                 <p style={{ marginTop: 'var(--space-1)' }}>{answer.ruleChange.text}</p>
                 <div className="row" style={{ marginTop: 'var(--space-1)', gap: 'var(--space-2)' }}>
-                  <Link className="link" to="/result/apply-parking-permit">
-                    Open earlier version
+                  <Link className="link" to={`/result/${answer.ruleChange.earlierId ?? answer.procedureId}`}>
+                    {t('Open earlier version')}
                   </Link>
                   <span className="t-meta">{answer.ruleChange.by}</span>
                 </div>
@@ -191,7 +326,7 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
 
           {answer.conflict && (
             <Reveal delay={0.16}>
-              <div className="callout callout--warning">
+              <div className="callout callout--warning" data-tour="conflict">
                 <p className="callout__title">
                   <IconWarning /> {answer.conflict.title}
                 </p>
@@ -214,22 +349,22 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
                 {/* Research (task 4): "don't know what to say to the caller" → give the words */}
                 <div className="script">
                   <p className="t-overline t-overline--green row">
-                    <IconPhone size={16} /> What to say to the caller
+                    <IconPhone size={16} /> {t('What to say to the caller')}
                   </p>
                   <p style={{ marginTop: 'var(--space-1)' }}>{answer.conflict.script}</p>
                 </div>
                 <div className="row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-2)' }}>
                   <button type="button" className="btn btn--primary btn--sm" onClick={() => openReport({ title: answer.conflict!.title, query })}>
-                    Report this conflict
+                    {t('Report this conflict')}
                   </button>
-                  <span className="t-meta">The knowledge officers decide which source is right.</span>
+                  <span className="t-meta">{t('The knowledge officers decide which source is right.')}</span>
                 </div>
               </div>
             </Reveal>
           )}
 
           <Reveal delay={0.2}>
-            <div className="card source-box">
+            <div className="card source-box" data-tour="source">
               <div className="source-box__top">
                 <SourceBadge source={answer.source.source} />
                 <span className="t-meta" style={{ color: 'var(--ink-600)' }}>
@@ -238,29 +373,29 @@ export default function AnswerView({ answer, query }: { answer: Answer; query: s
               </div>
               <div className="source-box__bottom">
                 <span className="meta-item">
-                  <IconClock /> Last updated {answer.updated}
+                  <IconClock /> {t('Last updated')} {answer.updated}
                 </span>
                 <span className="meta-item meta-item--ok">
                   <IconCheckCircle /> {answer.current}
                 </span>
               </div>
               <Link to={`/result/${answer.procedureId}`} className="link-arrow" style={{ marginTop: 'var(--space-1)' }}>
-                Open the full procedure <IconChevron />
+                {t('Open the full procedure')} <IconChevron />
               </Link>
             </div>
           </Reveal>
           <Reveal delay={0.24}>
-            <button type="button" className="link" onClick={() => openReport({ title: 'Something wrong or missing in this answer', query })}>
-              Something wrong or missing? Report it
+            <button type="button" className="link" data-tour="report" onClick={() => openReport({ title: t('Something wrong or missing in this answer'), query })}>
+              {t('Something wrong or missing? Report it')}
             </button>
           </Reveal>
         </div>
 
         <div>
-          <RelatedPanel title="People usually ask this next" items={answer.related} footerQuery={query} />
+          <RelatedPanel title={t('People usually ask this next')} items={answer.related} footerQuery={query} />
           <Reveal delay={0.3}>
-            <button type="button" className="link" style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-sm)' }} onClick={() => showToast({ text: 'Thanks — this helps us rank answers.' })}>
-              This answer helped the caller
+            <button type="button" className="link" style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-sm)' }} onClick={() => showToast({ text: t('Thanks — this helps us rank answers.') })}>
+              {t('This answer helped the caller')}
             </button>
           </Reveal>
         </div>
@@ -274,110 +409,3 @@ function omit(o: Record<string, string>, k: string) {
   delete n[k];
   return n;
 }
-
-/* [[term]] markers become explainable words */
-function RichText({ text }: { text: string }) {
-  const parts = text.split(/(\[\[[^\]]+\]\])/g);
-  return (
-    <>
-      {parts.map((p, i) => {
-        const m = p.match(/^\[\[(.+)\]\]$/);
-        if (m && TERMS[m[1]]) return <Term key={i} id={m[1]} />;
-        return <Fragment key={i}>{p}</Fragment>;
-      })}
-    </>
-  );
-}
-
-function Term({ id }: { id: string }) {
-  const t = TERMS[id];
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
-  const { showToast, openReport } = useStore();
-
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  return (
-    <span ref={ref} style={{ position: 'relative' }}>
-      <button type="button" className="term" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Difficult word — click for the meaning" style={{ font: 'inherit' }}>
-        {t.word}
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.span
-            role="dialog"
-            aria-label={`Meaning of ${t.word}`}
-            className="popover"
-            style={{ left: 0, top: 'calc(100% + var(--space-1))', display: 'block' }}
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.24, ease: EASE }}
-          >
-            <span className="row row--between" style={{ display: 'flex' }}>
-              <span className="t-subtitle">{t.word}</span>
-              <span className="row">
-                <span className="tag tag--outline">municipality word</span>
-                <button type="button" className="icon-btn" aria-label="Close" onClick={() => setOpen(false)} style={{ width: 32, height: 32 }}>
-                  <IconClose />
-                </button>
-              </span>
-            </span>
-            <span className="t-lead" style={{ display: 'block', marginTop: 'var(--space-1)', color: 'var(--color-text)' }}>
-              {t.plain}
-            </span>
-            <span className="t-overline" style={{ display: 'block', marginTop: 'var(--space-2)' }}>
-              Also called
-            </span>
-            <span className="chips" style={{ marginTop: 'var(--space-1)' }}>
-              {t.also.map((a) => (
-                <span key={a} className="chip chip--white" style={{ pointerEvents: 'none' }}>
-                  {a}
-                </span>
-              ))}
-            </span>
-            <span className="t-overline" style={{ display: 'block', marginTop: 'var(--space-2)' }}>
-              In other municipalities
-            </span>
-            <span className="t-meta" style={{ display: 'block', color: 'var(--color-text)' }}>
-              {t.others.join(' · ')}
-            </span>
-            <span className="row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
-              <button
-                type="button"
-                className="btn btn--primary btn--sm"
-                onClick={() => {
-                  setOpen(false);
-                  showToast({ text: 'Thanks. We keep explanations that help.' });
-                }}
-              >
-                This helped
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => {
-                  setOpen(false);
-                  openReport({ title: `Better wording for “${t.word}”` });
-                }}
-              >
-                Suggest a better wording
-              </button>
-            </span>
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </span>
-  );
-}
-

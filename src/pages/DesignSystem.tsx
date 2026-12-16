@@ -66,7 +66,7 @@ export default function DesignSystem() {
       <div className="page">
         <div className="container">
           <Reveal>
-            <p className="t-overline t-overline--green" style={{ marginTop: 'var(--space-3)' }}>Déjà vu · v1.0</p>
+            <p className="t-overline t-overline--green" style={{ marginTop: 'var(--space-3)' }}>WEGWIJS · v1.0</p>
             <h1 className="t-display" style={{ marginTop: 'var(--space-1)' }}>Design system</h1>
             <p className="t-lead" style={{ marginTop: 'var(--space-2)', maxWidth: 800, color: 'var(--ink-600)' }}>
               Calm, official and quick to scan during a call. Every size, gap and line-height sits on an 8px grid; a 4px half-step is only used for optical gaps inside compact controls.

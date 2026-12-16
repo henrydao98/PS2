@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { IconCopy, IconSearch } from '../components/Icons';
 import { EASE, Reveal } from '../components/Motion';
 import { Breadcrumb } from '../components/ui';
@@ -9,11 +10,15 @@ import { useStore } from '../lib/store';
 const norm = (s: string) => s.toLowerCase().replace(/[.\s]/g, '');
 
 export default function Abbreviations() {
+  const [params] = useSearchParams();
+  const initQ = params.get('q') ?? '';
+  const initDept = params.get('dept') ?? 'All';
+  const first = ABBREVIATIONS.find((a) => (initQ && norm(a.code) === norm(initQ)) || (!initQ && initDept !== 'All' && a.dept === initDept));
   const [q, setQ] = useState('');
-  const [dept, setDept] = useState('All');
+  const [dept, setDept] = useState(ABBREVIATIONS.some((a) => a.dept === initDept) ? initDept : 'All');
   const [letter, setLetter] = useState('All');
-  const [active, setActive] = useState('VTH');
-  const [recent, setRecent] = useState(['VTH', 'NAP', 'BGT']);
+  const [active, setActive] = useState(first?.code ?? 'VTH');
+  const [recent, setRecent] = useState(first ? [first.code, 'VTH', 'NAP'] : ['VTH', 'NAP', 'BGT']);
   const { showToast, openReport } = useStore();
 
   const depts = useMemo(() => {
@@ -50,7 +55,7 @@ export default function Abbreviations() {
             </p>
           </Reveal>
           <Reveal delay={0.06}>
-            <form className="search" role="search" style={{ marginTop: 'var(--space-3)' }} onSubmit={(e) => { e.preventDefault(); if (list[0]) pick(list[0].code); }}>
+            <form className="search" role="search" data-tour="abbr-search" style={{ marginTop: 'var(--space-3)' }} onSubmit={(e) => { e.preventDefault(); if (list[0]) pick(list[0].code); }}>
               <IconSearch className="search__icon" />
               <input className="search__input" aria-label="Search for an abbreviation" placeholder="For example vth, N.A.P. or archief" value={q} onChange={(e) => setQ(e.target.value)} />
               <button type="submit" className="btn btn--primary btn--lg">
@@ -70,7 +75,7 @@ export default function Abbreviations() {
 
           <div className="abbr-grid" style={{ marginTop: 'var(--space-4)' }}>
             <Reveal delay={0.1} as="aside">
-              <nav className="facets" aria-label="Departments">
+              <nav className="facets" aria-label="Departments" data-tour="abbr-depts">
                 <button className={`facet${dept === 'All' ? ' is-active' : ''}`} onClick={() => setDept('All')}>
                   <span className="facet__name" style={{ paddingLeft: dept === 'All' ? 'var(--space-1)' : 0 }}>All departments</span>
                   <span className="facet__count">{ABBREVIATIONS.length}</span>

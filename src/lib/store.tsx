@@ -11,13 +11,26 @@ interface Store {
   hideToast: () => void;
   drawerOpen: boolean;
   setDrawerOpen: (v: boolean) => void;
-  reportDraft: { title: string; query?: string } | null;
-  openReport: (d: { title: string; query?: string }) => void;
+  reportDraft: { title: string; query?: string; note?: string } | null;
+  openReport: (d: { title: string; query?: string; note?: string }) => void;
   closeReport: () => void;
+  /** Text to search in the abbreviation drawer when it opens (e.g. a clicked "Wmo"). */
+  drawerQuery: string;
+  openAbbr: (q?: string) => void;
+  /** Demo scenario the presenter is running (see data/scenarios.ts). */
+  scenario: ScenarioState | null;
+  setScenario: (s: ScenarioState | null) => void;
+  resetDemo: () => void;
+  /** The help panel (assistant, introduction, tips). */
+  helpOpen: boolean;
+  setHelpOpen: (v: boolean) => void;
 }
+
+export interface ScenarioState { id: string; step: number; min?: boolean }
 
 const Ctx = createContext<Store | null>(null);
 const KEY = 'dejavu.reports.v1';
+const SKEY = 'dejavu.scenario.v1';
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<Report[]>(() => {
@@ -31,8 +44,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   });
   const [toast, setToast] = useState<Toast | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [reportDraft, setReportDraft] = useState<{ title: string; query?: string } | null>(null);
+  const [reportDraft, setReportDraft] = useState<{ title: string; query?: string; note?: string } | null>(null);
+  const [drawerQuery, setDrawerQuery] = useState('');
+  const [scenario, setScenarioState] = useState<ScenarioState | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(SKEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      /* ignore */
+    }
+    return null;
+  });
+  const setScenario = useCallback((sc: ScenarioState | null) => {
+    setScenarioState(sc);
+    try {
+      if (sc) sessionStorage.setItem(SKEY, JSON.stringify(sc));
+      else sessionStorage.removeItem(SKEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
   const timer = useRef<number>();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -76,8 +109,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reportDraft,
       openReport: (d) => setReportDraft(d),
       closeReport: () => setReportDraft(null),
+      drawerQuery,
+      openAbbr: (q = '') => {
+        setDrawerQuery(q);
+        setDrawerOpen(true);
+      },
+      scenario,
+      setScenario,
+      resetDemo: () => setReports(SEED_REPORTS),
+      helpOpen,
+      setHelpOpen,
     }),
-    [reports, addReport, toast, showToast, drawerOpen, reportDraft],
+    [reports, addReport, toast, showToast, drawerOpen, reportDraft, drawerQuery, scenario, setScenario, helpOpen],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

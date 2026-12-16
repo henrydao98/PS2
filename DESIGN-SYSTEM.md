@@ -1,11 +1,11 @@
-# Déjà vu — Design system
+# WEGWIJS — Design system
 
 Source: Figma `PS2-prototype` → page **main (sprint3)**, plus the FigJam usability test (customer-service agents).
 Live reference: `/design-system` route in the app. Tokens: `src/styles/tokens.css`.
 
 ## Spirit (from the research)
 
-Agents use Déjà vu **during a live call**. The page must feel *clean, calm and official* ("a bit like the real
+Agents use WEGWIJS **during a live call**. The page must feel *clean, calm and official* ("a bit like the real
 municipality site, so it feels official"), show **where every answer comes from** ("I trust it because it showed all
 the sources"), and never leave them stuck. Motion is quiet and fast — it guides the eye, never delays an answer.
 

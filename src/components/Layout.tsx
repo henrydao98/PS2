@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ABBREVIATIONS } from '../data/content';
+import { ABBREVIATIONS, TERMS } from '../data/content';
+import { useLang } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { EASE } from './Motion';
-import { IconCheckCircle, IconClose, IconMenu, IconSearch } from './Icons';
+import { IconBook, IconCheckCircle, IconClose, IconGlobe, IconHelp, IconMenu, IconSearch } from './Icons';
 
 export function Header() {
-  const { reports, showToast } = useStore();
+  const { reports, helpOpen, setHelpOpen } = useStore();
+  const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname, loc.search]);
@@ -16,63 +18,66 @@ export function Header() {
   return (
     <header className="header">
       <div className="container header__inner">
-        <Link to="/" className="brand" aria-label="Déjà vu – home">
+        <Link to="/" className="brand" aria-label="Den Haag – home">
           <span className="brand__crest" aria-hidden>
             DH
           </span>
-          <span>
-            <span className="brand__name">Den Haag</span>
-            <span className="brand__tag">Déjà vu · KCC knowledge search</span>
-          </span>
+          <span className="brand__name">Den Haag</span>
         </Link>
-        <button className="nav__menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <IconMenu />
-        </button>
+        <div className="header__end">
         <nav className={`nav${open ? ' is-open' : ''}`} aria-label="Main">
           <NavLink to="/topics" className="nav__link">
-            Topics
+            {t('Topics')}
+          </NavLink>
+          <NavLink to="/map" className="nav__link">
+            {t('Map')}
           </NavLink>
           <NavLink to="/abbreviations" className="nav__link">
-            Abbreviations
+            {t('Abbreviations')}
           </NavLink>
           {/* Research (task 6): "why is it in the footer?" → My reports now lives in the main navigation */}
-          <NavLink to="/reports" className="nav__link">
-            My reports
+          <NavLink to="/reports" className="nav__link" data-tour="nav-reports">
+            {t('My reports')}
             {openCount > 0 && <span className="nav__count" aria-label={`${openCount} open`}>{openCount}</span>}
           </NavLink>
           <NavLink to="/about" className="nav__link">
-            The municipality
+            {t('The municipality')}
           </NavLink>
-          <button
-            type="button"
-            className="nav__link"
-            onClick={() => showToast({ text: 'De Nederlandse versie komt in de volgende sprint.' })}
-          >
-            Nederlands
+          <button type="button" className="nav__link nav__lang" data-tour="lang" onClick={() => setLang(lang === 'en' ? 'nl' : 'en')} lang={lang === 'en' ? 'nl' : 'en'} aria-label={lang === 'en' ? 'Schakel naar Nederlands' : 'Switch to English'}>
+            <IconGlobe size={16} />
+            {lang === 'en' ? 'Nederlands' : 'English'}
           </button>
         </nav>
+        {/* Help: the assistant, the introduction and the tips */}
+        <button type="button" className="help-btn" data-tour="help" aria-expanded={helpOpen} aria-haspopup="dialog" onClick={() => setHelpOpen(!helpOpen)}>
+          <IconHelp size={20} />
+          <span>{t('Help')}</span>
+        </button>
+        <button className="nav__menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <IconMenu />
+        </button>
+        </div>
       </div>
     </header>
   );
 }
 
 export function Footer() {
+  const { t } = useLang();
+  const loc = useLocation();
+  if (loc.pathname === '/map') return null;
   return (
     <footer className="footer">
       <div className="container footer__inner">
-        <div>
-          <p className="t-strong">Déjà vu</p>
-          <p className="t-meta">Prototype knowledge search for the KCC customer service. Not an official website of the municipality.</p>
-        </div>
         <div className="row" style={{ gap: 'var(--space-3)' }}>
-          <Link className="t-meta" to="/design-system">
-            Design system
+          <Link className="t-meta" to="/demo">
+            {t('Demo scenarios')}
           </Link>
           <Link className="t-meta" to="/reports">
-            My reports
+            {t('My reports')}
           </Link>
           <Link className="t-meta" to="/about">
-            About this tool
+            {t('About this tool')}
           </Link>
         </div>
       </div>
@@ -80,14 +85,34 @@ export function Footer() {
   );
 }
 
-/* ---- Floating language tools + abbreviation drawer ---------------------- */
+/* ---- Floating language tools: a small menu, then the drawer ------------ */
+type Tool = 'abbr' | 'words';
+
 export function LanguageTools() {
-  const { drawerOpen, setDrawerOpen } = useStore();
+  const { drawerOpen, setDrawerOpen, drawerQuery } = useStore();
+  const { lang, setLang, t } = useLang();
+  const loc = useLocation();
+  const [menu, setMenu] = useState(false);
+  const [tool, setTool] = useState<Tool>('abbr');
   const [q, setQ] = useState('');
   const [dept, setDept] = useState('All');
+  useEffect(() => {
+    if (drawerOpen) {
+      setMenu(false);
+      setQ(tool === 'abbr' ? drawerQuery : '');
+      setDept('All');
+    } else setTool('abbr');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawerOpen, drawerQuery]);
+  useEffect(() => setMenu(false), [loc.pathname, loc.search]);
+  const onMap = loc.pathname === '/map';
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setDrawerOpen(false);
+      setMenu(false);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [setDrawerOpen]);
@@ -100,23 +125,65 @@ export function LanguageTools() {
 
   const norm = (s: string) => s.toLowerCase().replace(/[.\s]/g, '');
   const list = ABBREVIATIONS.filter((a) => (dept === 'All' || a.dept === dept) && (!q || norm(a.code + a.full + (a.en || '')).includes(norm(q))));
+  const words = Object.values(TERMS).filter((w) => !q || norm(w.word + w.plain + w.also.join(' ')).includes(norm(q)));
+
+  const open = (which: Tool) => {
+    setTool(which);
+    setDrawerOpen(true);
+  };
+
+  const tools = [
+    { id: 'abbr', icon: <IconSearch size={20} />, name: t('Abbreviations'), desc: t('What does that abbreviation mean?'), run: () => open('abbr') },
+    { id: 'words', icon: <IconBook size={20} />, name: t('Difficult words'), desc: t('A municipal word in plain language'), run: () => open('words') },
+    { id: 'lang', icon: <IconGlobe size={20} />, name: lang === 'en' ? 'Nederlands' : 'English', desc: lang === 'en' ? 'Toon het scherm in het Nederlands' : 'Show the screen in English', run: () => (setLang(lang === 'en' ? 'nl' : 'en'), setMenu(false)) },
+  ];
 
   return (
     <>
       <AnimatePresence>
-        {!drawerOpen && (
+        {!drawerOpen && !onMap && (
           <motion.button
-            className="fab"
-            aria-label="Language tools: abbreviations"
-            onClick={() => setDrawerOpen(true)}
+            className={`fab${menu ? ' is-open' : ''}`}
+            data-tour="fab"
+            aria-label={t('Language tools')}
+            aria-expanded={menu}
+            aria-haspopup="menu"
+            onClick={() => setMenu((v) => !v)}
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.6, opacity: 0 }}
             transition={{ duration: 0.24, ease: EASE }}
           >
-            <IconMenu />
-            <span className="fab__label">Abbreviations</span>
+            {menu ? <IconClose /> : <IconMenu />}
+            {!menu && <span className="fab__label">{t('Language tools')}</span>}
           </motion.button>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {menu && !drawerOpen && (
+          <>
+            <motion.div className="fab-scrim" onClick={() => setMenu(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div
+              className="fab-menu"
+              role="menu"
+              aria-label={t('Language tools')}
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: EASE }}
+            >
+              <p className="fab-menu__head">{t('Language tools')}</p>
+              {tools.map((x) => (
+                <button key={x.id} type="button" role="menuitem" className="fab-menu__item" onClick={x.run}>
+                  <span className="fab-menu__icon">{x.icon}</span>
+                  <span>
+                    <strong>{x.name}</strong>
+                    <small>{x.desc}</small>
+                  </span>
+                </button>
+              ))}
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
       <AnimatePresence>
@@ -127,14 +194,21 @@ export function LanguageTools() {
               className="drawer"
               role="dialog"
               aria-modal="true"
-              aria-label="All abbreviations"
+              aria-label={tool === 'abbr' ? t('All abbreviations') : t('Difficult words')}
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.4, ease: EASE }}
             >
               <div className="drawer__head">
-                <h2 className="t-subtitle">All abbreviations</h2>
+                <div className="segmented" role="group" aria-label={t('Language tools')}>
+                  {(['abbr', 'words'] as Tool[]).map((k) => (
+                    <button key={k} type="button" className="segmented__btn" aria-pressed={tool === k} onClick={() => (setTool(k), setQ(''))}>
+                      {tool === k && <motion.span layoutId="seg-drawer" className="segmented__thumb" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+                      {k === 'abbr' ? t('Abbreviations') : t('Difficult words')}
+                    </button>
+                  ))}
+                </div>
                 <button className="icon-btn" aria-label="Close" onClick={() => setDrawerOpen(false)}>
                   <IconClose />
                 </button>
@@ -142,43 +216,73 @@ export function LanguageTools() {
               <div className="drawer__body stack-2">
                 <div className="search" style={{ height: 'var(--size-control-lg)', borderWidth: 1, paddingInline: 'var(--space-2)' }}>
                   <IconSearch size={16} className="search__icon" />
-                  <input autoFocus className="search__input" style={{ fontSize: 'var(--text-md)' }} placeholder="Search for an abbreviation" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search for an abbreviation" />
+                  <input
+                    key={tool}
+                    autoFocus
+                    className="search__input"
+                    style={{ fontSize: 'var(--text-md)' }}
+                    placeholder={tool === 'abbr' ? t('Search for an abbreviation') : t('Search for a word')}
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    aria-label={tool === 'abbr' ? t('Search for an abbreviation') : t('Search for a word')}
+                  />
                 </div>
-                <p className="t-meta">Dots, spaces and capitals do not matter.</p>
-                <div className="chips">
-                  {depts.slice(0, 5).map(([d, n]) => (
-                    <button key={d} className={`chip chip--white${dept === d ? ' chip--active' : ''}`} onClick={() => setDept(d)}>
-                      {d === 'All' ? 'All departments' : d} {n}
-                    </button>
-                  ))}
-                </div>
-                <div>
-                  <AnimatePresence initial={false}>
-                    {list.map((a) => (
-                      <motion.div
-                        key={a.code}
-                        layout="position"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        style={{ padding: 'var(--space-2) 0', borderBottom: 'var(--border-1)' }}
-                      >
-                        <div className="row">
-                          <span className="abbr-code">{a.code}</span>
-                          <span className="tag tag--muted">{a.dept}</span>
-                          {a.confirmed === false && <span className="tag tag--warn">not confirmed</span>}
-                        </div>
-                        <p className="t-body" style={{ marginTop: 'var(--space-0-5)' }}>{a.full}</p>
-                        {a.en && <p className="t-meta">{a.en}</p>}
-                      </motion.div>
+                {tool === 'abbr' ? (
+                  <>
+                    <div className="chips">
+                      {depts.slice(0, 5).map(([d, n]) => (
+                        <button key={d} className={`chip chip--white${dept === d ? ' chip--active' : ''}`} onClick={() => setDept(d)}>
+                          {d === 'All' ? t('All departments') : d} {n}
+                        </button>
+                      ))}
+                    </div>
+                    <div>
+                      <AnimatePresence initial={false}>
+                        {list.map((a) => (
+                          <motion.div
+                            key={a.code}
+                            layout="position"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            style={{ padding: 'var(--space-2) 0', borderBottom: 'var(--border-1)' }}
+                          >
+                            <div className="row">
+                              <span className="abbr-code">{a.code}</span>
+                              <span className="tag tag--muted">{a.dept}</span>
+                              {a.confirmed === false && <span className="tag tag--warn">{t('not confirmed')}</span>}
+                            </div>
+                            <p className="t-body" style={{ marginTop: 'var(--space-0-5)' }}>{a.full}</p>
+                            {a.en && <p className="t-meta">{a.en}</p>}
+                          </motion.div>
+                        ))}
+                      </AnimatePresence>
+                      {list.length === 0 && <p className="t-meta" style={{ paddingBlock: 'var(--space-3)' }}>{t('No abbreviation found.')}</p>}
+                    </div>
+                    {(() => {
+                      // "Open the full list" keeps the department of what was found (e.g. Zorg & Welzijn for Wmo, CAK)
+                      const d = dept !== 'All' ? dept : list.length ? list[0].dept : '';
+                      const to = d ? `/abbreviations?dept=${encodeURIComponent(d)}` : '/abbreviations';
+                      return (
+                        <Link to={to} className="link-arrow" onClick={() => setDrawerOpen(false)}>
+                          {d ? `${t('Open the full list')} · ${d}` : t('Open the full list')}
+                        </Link>
+                      );
+                    })()}
+                  </>
+                ) : (
+                  <div>
+                    {words.map((w) => (
+                      <div key={w.word} style={{ padding: 'var(--space-2) 0', borderBottom: 'var(--border-1)' }}>
+                        <p className="t-strong">{w.word}</p>
+                        <p className="t-body" style={{ marginTop: 'var(--space-0-5)' }}>{w.plain}</p>
+                        {w.also.length > 0 && <p className="t-meta" style={{ marginTop: 'var(--space-0-5)' }}>{t('Callers also say')}: {w.also.join(' · ')}</p>}
+                      </div>
                     ))}
-                  </AnimatePresence>
-                  {list.length === 0 && <p className="t-meta" style={{ paddingBlock: 'var(--space-3)' }}>No abbreviation found.</p>}
-                </div>
-                <Link to="/abbreviations" className="link-arrow" onClick={() => setDrawerOpen(false)}>
-                  Open the full list
-                </Link>
+                    {words.length === 0 && <p className="t-meta" style={{ paddingBlock: 'var(--space-3)' }}>{t('No word found.')}</p>}
+                  </div>
+                )}
               </div>
             </motion.aside>
           </>
@@ -223,12 +327,13 @@ export function ToastHost() {
 /* ---- Report modal ------------------------------------------------------- */
 export function ReportModal() {
   const { reportDraft, closeReport, addReport, showToast } = useStore();
+  const { t } = useLang();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   useEffect(() => {
     if (reportDraft) {
       setTitle(reportDraft.title);
-      setNote('');
+      setNote(reportDraft.note ?? '');
     }
   }, [reportDraft]);
 
@@ -236,7 +341,7 @@ export function ReportModal() {
     e.preventDefault();
     const r = addReport({ title: note ? `${title}: ${note}` : title, query: reportDraft?.query });
     closeReport();
-    showToast({ text: `Report #${r.id} sent. A knowledge officer picks it up.`, link: { to: '/reports', label: 'See My reports' } });
+    showToast({ text: `${t('Report')} #${r.id} ${t('sent. A knowledge officer picks it up.')}`, link: { to: '/reports', label: t('See My reports') } });
   };
 
   return (
@@ -258,36 +363,36 @@ export function ReportModal() {
             >
               <div className="row row--between">
                 <h2 id="report-title" className="t-title">
-                  Report this
+                  {t('Report this')}
                 </h2>
                 <button type="button" className="icon-btn" aria-label="Close" onClick={closeReport}>
                   <IconClose />
                 </button>
               </div>
               <p className="t-meta" style={{ marginTop: 'var(--space-1)' }}>
-                Reports go to the knowledge officers, then to the team that owns the subject. You can follow it in My reports.
+                {t('Reports go to the knowledge officers, then to the team that owns the subject. You can follow it in My reports.')}
               </p>
               <div style={{ marginTop: 'var(--space-3)' }}>
                 <div className="field">
-                  <label htmlFor="r-title">What is wrong or missing?</label>
+                  <label htmlFor="r-title">{t('What is wrong or missing?')}</label>
                   <input id="r-title" className="text-input" value={title} onChange={(e) => setTitle(e.target.value)} required />
                 </div>
                 <div className="field">
-                  <label htmlFor="r-note">Anything the caller said that helps? (optional)</label>
-                  <textarea id="r-note" className="text-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="No names or personal details" />
+                  <label htmlFor="r-note">{t('Anything the caller said that helps? (optional)')}</label>
+                  <textarea id="r-note" className="text-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('No names or personal details')} />
                 </div>
                 {reportDraft.query && (
                   <p className="t-meta" style={{ marginTop: 'var(--space-2)' }}>
-                    Your search “{reportDraft.query}” is added to the report.
+                    {t('Your search')} “{reportDraft.query}” {t('is added to the report.')}
                   </p>
                 )}
               </div>
               <div className="row" style={{ marginTop: 'var(--space-4)', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
                 <button type="button" className="btn btn--ghost" onClick={closeReport}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button type="submit" className="btn btn--primary">
-                  Send report
+                  {t('Send report')}
                 </button>
               </div>
             </motion.form>

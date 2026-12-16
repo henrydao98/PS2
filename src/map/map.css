@@ -1,0 +1,1250 @@
+/* ==========================================================================
+   WebGIS — full-screen map under the header, Google-Maps-like panel on the left.
+   Uses the WEGWIJS tokens; every size is on the 8px grid.
+   ========================================================================== */
+
+.gis {
+  position: relative;
+  height: calc(100dvh - var(--size-header));
+  overflow: hidden;
+  background: #f3f1ec;
+  isolation: isolate;
+}
+.gis__map {
+  position: absolute;
+  inset: 0;
+}
+.gis__map .maplibregl-canvas {
+  outline: none;
+}
+.gis__map .maplibregl-ctrl-scale {
+  border-color: var(--ink-600);
+  color: var(--ink-600);
+  background: rgb(255 255 255 / 0.8);
+  font: 500 11px/16px var(--font-sans);
+}
+.gis__map .maplibregl-ctrl-bottom-right {
+  right: 72px;
+}
+.gis__map .maplibregl-ctrl-attrib {
+  font: 11px/16px var(--font-sans);
+}
+
+/* ---- panel ------------------------------------------------------------- */
+.gis__panel {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-2);
+  left: var(--space-2);
+  bottom: var(--space-2);
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3), 0 0 0 1px rgb(20 20 20 / 0.06);
+  transition: transform var(--dur-slow) var(--ease-out), bottom var(--dur-slow) var(--ease-out);
+}
+.gis--closed .gis__panel {
+  bottom: auto;
+}
+.gis--closed .gis__body {
+  display: none;
+}
+.gis__search {
+  position: relative;
+  padding: var(--space-1);
+  border-bottom: var(--border-1);
+}
+.gis--closed .gis__search {
+  border-bottom: 0;
+}
+.gis__searchbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-control-lg);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--sand-100);
+  color: var(--ink-600);
+  transition: box-shadow var(--dur-base), background var(--dur-base);
+}
+.gis__searchbox:focus-within {
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--color-primary), var(--shadow-focus);
+}
+.gis__searchbox input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: 400 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-900);
+  outline: none;
+}
+.gis__iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-600);
+  cursor: pointer;
+  flex: none;
+}
+.gis__iconbtn:hover {
+  background: rgb(20 20 20 / 0.06);
+  color: var(--ink-900);
+}
+.gis__iconbtn svg {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.gis__i {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 700 11px/1 Georgia, serif;
+  font-style: italic;
+}
+
+.gis__suggest {
+  position: absolute;
+  z-index: 5;
+  left: var(--space-1);
+  right: var(--space-1);
+  top: calc(100% - 4px);
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--space-1) 0;
+  background: var(--white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-3), 0 0 0 1px rgb(20 20 20 / 0.06);
+}
+.gis__suggest-h {
+  padding: var(--space-1) var(--space-2) 0;
+  font: 600 var(--text-xs) / var(--lh-xs) var(--font-sans);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+.gis__suggest-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.gis__suggest-row:hover,
+.gis__suggest-row:focus-visible {
+  background: var(--sand-100);
+  outline: none;
+}
+.gis__suggest-row strong {
+  display: block;
+  font: 500 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-900);
+}
+.gis__suggest-row small {
+  display: block;
+  font: 400 var(--text-sm) / 16px var(--font-sans);
+  color: var(--ink-500);
+}
+.gis__suggest-ic {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ink-500);
+}
+
+.gis__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.gis__pane {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.gis__overline {
+  margin: 0 0 var(--space-0-5);
+  font: 600 var(--text-xs) / var(--lh-xs) var(--font-sans);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--green-700);
+}
+.gis__title {
+  margin: 0;
+  font: 700 var(--text-2xl) / var(--lh-2xl) var(--font-sans);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-900);
+}
+.gis__title--sm {
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
+  min-height: var(--lh-xl);
+}
+.gis__lead {
+  margin: var(--space-1) 0 0;
+  font: 400 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-600);
+}
+.gis__coords {
+  margin: 0;
+  font: 400 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+}
+.gis__intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.gis__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-control-md);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-300);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--ink-900);
+  font: 500 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
+}
+.gis__btn:hover {
+  background: var(--sand-100);
+}
+.gis__btn:active {
+  transform: scale(0.98);
+}
+.gis__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.gis__btn--primary {
+  border-color: var(--green-600);
+  background: var(--green-600);
+  color: var(--white);
+}
+.gis__btn--primary:hover {
+  background: var(--green-700);
+}
+.gis__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2) calc(-1 * var(--space-1));
+  padding: var(--space-0-5) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-link);
+  font: 500 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  cursor: pointer;
+}
+.gis__back:hover {
+  background: var(--blue-100);
+}
+.gis__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: 500 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.gis__link:hover {
+  text-decoration: underline;
+}
+
+/* ---- layer catalogue --------------------------------------------------- */
+.gis__intro {
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-1);
+}
+.gis__groups {
+  margin: 0 calc(-1 * var(--space-3));
+}
+.gis__group {
+  border-bottom: var(--border-1);
+}
+.gis__group-h {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.gis__group-h:hover {
+  background: var(--sand-50);
+}
+.gis__group-h > span:first-child {
+  flex: 1;
+}
+.gis__group-h strong {
+  display: block;
+  font: 600 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-900);
+}
+.gis__group-h small {
+  display: block;
+  font: 400 var(--text-sm) / 16px var(--font-sans);
+  color: var(--ink-500);
+}
+.gis__caret {
+  color: var(--ink-500);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.gis__group-h[aria-expanded='true'] .gis__caret {
+  transform: rotate(180deg);
+}
+.gis__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--green-100);
+  color: var(--green-700);
+  font: 700 var(--text-xs) / 1 var(--font-sans);
+}
+.gis__layers {
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  list-style: none;
+  overflow: hidden;
+}
+.gis__layer {
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+.gis__layer-row {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control-md);
+}
+.gis__switch {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: pointer;
+  min-width: 0;
+}
+.gis__switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.gis__switch-ui {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 16px;
+  margin-right: var(--space-0-5);
+  border-radius: var(--radius-pill);
+  background: var(--line-300);
+  transition: background var(--dur-base);
+}
+.gis__switch-ui::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.gis__switch input:checked + .gis__switch-ui {
+  background: var(--green-600);
+}
+.gis__switch input:checked + .gis__switch-ui::after {
+  transform: translateX(16px);
+}
+.gis__switch input:focus-visible + .gis__switch-ui {
+  box-shadow: var(--shadow-focus);
+}
+.gis__layer-name {
+  font: 400 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-800);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gis__layer.is-on .gis__layer-name {
+  font-weight: 500;
+  color: var(--ink-900);
+}
+.gis__demo {
+  flex: none;
+  display: inline-block;
+  margin-left: var(--space-0-5);
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--yellow-100);
+  color: #6b5300;
+  font: 600 11px/16px var(--font-sans);
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+.gis__layer-more {
+  padding: 0 0 var(--space-1) 48px;
+}
+.gis__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0-5) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  color: var(--ink-600);
+}
+.gis__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.gis__about {
+  margin-top: var(--space-0-5);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--sand-100);
+  font: 400 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  color: var(--ink-800);
+}
+.gis__about p {
+  margin: 0;
+}
+.gis__src {
+  color: var(--ink-500);
+}
+.gis__about-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.swatch {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.swatch--dot {
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+}
+.swatch--place {
+  border-radius: 50%;
+  border: 2px solid var(--white);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+.swatch--hatch {
+  background: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 5px) !important;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.gis__note {
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  border-left: 4px solid var(--yellow-500);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--yellow-50);
+  font: 400 var(--text-sm) / var(--lh-sm) var(--font-sans);
+}
+.gis__note p {
+  margin: var(--space-0-5) 0 0;
+  color: var(--ink-600);
+}
+
+/* ---- point report ------------------------------------------------------ */
+.gis__place {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-1);
+}
+.gis__sect {
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-1);
+}
+.gis__sect:last-of-type {
+  border-bottom: 0;
+}
+.gis__sect-h {
+  margin: 0 0 var(--space-1);
+  font: 600 var(--text-xs) / var(--lh-xs) var(--font-sans);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+.gis__feat {
+  padding: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-1);
+  border: var(--border-1);
+  border-radius: var(--radius-md);
+}
+.gis__feat.is-focus {
+  border-color: var(--ink-900);
+  box-shadow: inset 4px 0 0 var(--yellow-500);
+}
+.gis__feat header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.gis__feat header .swatch {
+  margin-top: 5px;
+}
+.gis__feat header strong {
+  display: block;
+  font: 600 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-900);
+}
+.gis__feat header small {
+  display: block;
+  font: 400 var(--text-sm) / 16px var(--font-sans);
+  color: var(--ink-500);
+}
+.gis__feat dl,
+.gis__dl {
+  margin: var(--space-1) 0 0;
+  font: 400 var(--text-sm) / var(--lh-sm) var(--font-sans);
+}
+.gis__feat dl > div,
+.gis__dl > div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: var(--space-1);
+}
+.gis__feat dt,
+.gis__dl dt {
+  color: var(--ink-500);
+}
+.gis__feat dd,
+.gis__dl dd {
+  margin: 0;
+  color: var(--ink-900);
+  overflow-wrap: anywhere;
+}
+.gis__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gis__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+.gis__row-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.gis__row.is-ok .gis__row-ic {
+  border-radius: 50%;
+  background: var(--green-100);
+  color: var(--green-700);
+}
+.gis__row-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gis__row-txt small {
+  font: 400 var(--text-sm) / 16px var(--font-sans);
+  color: var(--ink-500);
+}
+.gis__row-txt strong {
+  font: 600 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-900);
+}
+.gis__row.is-ok .gis__row-txt strong {
+  font-weight: 500;
+  color: var(--ink-600);
+}
+.gis__row-txt em {
+  font: 400 var(--text-sm) / 20px var(--font-sans);
+  font-style: normal;
+  color: var(--ink-600);
+}
+.gis__eye {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-500);
+  cursor: pointer;
+}
+.gis__eye:hover {
+  background: var(--sand-100);
+}
+.gis__eye.is-on {
+  color: var(--green-700);
+}
+.gis__foot {
+  margin: var(--space-2) 0 0;
+  font: 400 var(--text-xs) / 20px var(--font-sans);
+  color: var(--ink-500);
+}
+.gis__skel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-1) 0;
+}
+.gis__shimmer {
+  display: inline-block;
+  height: 14px;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--sand-100) 0%, var(--line-200) 50%, var(--sand-100) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  vertical-align: middle;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---- soil -------------------------------------------------------------- */
+.soil__facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+}
+.soil__facts > div {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--sand-100);
+}
+.soil__facts > div:first-child {
+  background: #e4eff8;
+}
+.soil__facts small {
+  font: 500 var(--text-xs) / var(--lh-xs) var(--font-sans);
+  color: var(--ink-500);
+}
+.soil__facts strong {
+  font: 700 var(--text-xl) / var(--lh-xl) var(--font-sans);
+  color: var(--ink-900);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.soil__facts > div:first-child strong {
+  color: #1d5f99;
+}
+.soil__facts em {
+  font: 400 var(--text-xs) / var(--lh-xs) var(--font-sans);
+  font-style: normal;
+  color: var(--ink-500);
+}
+.soil__chart {
+  margin: 0;
+}
+.soil__chart figcaption {
+  font: 400 var(--text-xs) / var(--lh-xs) var(--font-sans);
+  color: var(--ink-500);
+}
+.soil__exag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  font: 500 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  color: var(--ink-600);
+}
+
+.gis__pitlabels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.pitlab {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: var(--shadow-1);
+  font: 600 12px/16px var(--font-sans);
+  color: var(--ink-900);
+  white-space: nowrap;
+  translate: 8px -50%;
+  will-change: transform;
+}
+.pitlab__s {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--ink-500);
+}
+.pitlab--tick {
+  padding: 0 4px;
+  background: rgb(20 20 20 / 0.72);
+  color: var(--white);
+  font: 500 11px/16px var(--font-sans);
+  translate: calc(-100% - 6px) -50%;
+}
+.pitlab--water {
+  background: #1d5f99;
+  color: var(--white);
+  translate: -50% -130%;
+}
+.pitlab--water .pitlab__s {
+  color: #d6e8f7;
+}
+
+/* ---- floating controls ------------------------------------------------- */
+.gis__chips {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-2);
+  left: 432px;
+  right: 72px;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+  transition: left var(--dur-slow) var(--ease-out);
+}
+.gis__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  height: var(--size-control-md);
+  padding: 0 var(--space-2) 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  box-shadow: var(--shadow-2), 0 0 0 1px rgb(20 20 20 / 0.05);
+  font: 500 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+.gis__chip:hover {
+  background: var(--sand-100);
+}
+.gis__chip[aria-pressed='true'] {
+  background: var(--green-100);
+  color: var(--green-900);
+  box-shadow: inset 0 0 0 1.5px var(--green-600), var(--shadow-2);
+}
+
+.gis__controls {
+  position: absolute;
+  z-index: 2;
+  right: var(--space-2);
+  bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+.gis__ctl {
+  display: grid;
+  place-items: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-2), 0 0 0 1px rgb(20 20 20 / 0.06);
+  color: var(--ink-800);
+  font: 400 22px/1 var(--font-sans);
+  cursor: pointer;
+}
+.gis__ctl:hover {
+  background: var(--sand-100);
+}
+.gis__ctl--soil {
+  display: inline-flex;
+  gap: var(--space-1);
+  width: auto;
+  padding: 0 var(--space-2);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+}
+.gis__ctl--soil.is-on {
+  background: #7a5235;
+  color: var(--white);
+}
+.gis__stack {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2), 0 0 0 1px rgb(20 20 20 / 0.06);
+  overflow: hidden;
+}
+.gis__stack .gis__ctl {
+  border-radius: 0;
+  box-shadow: none;
+}
+.gis__stack .gis__ctl + .gis__ctl {
+  border-top: var(--border-1);
+}
+.gis__seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-2), 0 0 0 1px rgb(20 20 20 / 0.06);
+}
+.gis__seg button {
+  min-width: 40px;
+  height: 34px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-600);
+  font: 700 var(--text-sm) / 1 var(--font-sans);
+  cursor: pointer;
+  transition: background var(--dur-base), color var(--dur-base);
+}
+.gis__seg button[aria-pressed='true'] {
+  background: var(--ink-900);
+  color: var(--white);
+}
+.gis__seg--sm {
+  box-shadow: none;
+  background: var(--sand-100);
+}
+.gis__seg--sm button {
+  height: 28px;
+  min-width: 44px;
+}
+
+.gis__basemap {
+  position: absolute;
+  z-index: 2;
+  left: 432px;
+  bottom: var(--space-3);
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid var(--white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2), 0 0 0 1px rgb(20 20 20 / 0.08);
+  overflow: hidden;
+  cursor: pointer;
+  transition: left var(--dur-slow) var(--ease-out), transform var(--dur-fast);
+}
+.gis__basemap:hover {
+  transform: scale(1.04);
+}
+.gis__basemap-img {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.gis__basemap--aerial .gis__basemap-img {
+  background-image: url('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/15/16775/10811.jpeg');
+}
+.gis__basemap--map .gis__basemap-img {
+  background:
+    linear-gradient(135deg, transparent 46%, #fff 46% 54%, transparent 54%),
+    linear-gradient(45deg, transparent 30%, #fff 30% 36%, transparent 36%),
+    radial-gradient(circle at 75% 25%, #d9e7cf 0 22%, transparent 23%),
+    linear-gradient(0deg, #bcd5e8 0 18%, #eeebe4 18%);
+}
+.gis__basemap-l {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 0 4px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+  color: var(--white);
+  font: 600 11px/16px var(--font-sans);
+  text-align: center;
+}
+.gis--closed .gis__chips,
+.gis--closed .gis__basemap {
+  left: 432px;
+}
+
+.gis__hint {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-2);
+  left: 50%;
+  translate: calc(-50% + 212px) 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--ink-900);
+  color: var(--white);
+  font: 500 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  box-shadow: var(--shadow-3);
+}
+.gis__hint-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--yellow-500);
+  animation: pulse 1.4s var(--ease-in-out) infinite;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.6);
+    opacity: 0.5;
+  }
+}
+
+.gis__tip {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: rgb(20 20 20 / 0.9);
+  color: var(--white);
+  pointer-events: none;
+  box-shadow: var(--shadow-2);
+}
+.gis__tip strong {
+  font: 600 var(--text-sm) / 20px var(--font-sans);
+}
+.gis__tip small {
+  font: 400 var(--text-xs) / var(--lh-xs) var(--font-sans);
+  color: rgb(255 255 255 / 0.7);
+}
+
+.gis-pin {
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3));
+  animation: pin-drop 420ms var(--ease-out);
+  cursor: default;
+}
+@keyframes pin-drop {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+
+.gis__loading {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  align-items: center;
+  background: #f3f1ec;
+  font: 500 var(--text-md) / var(--lh-md) var(--font-sans);
+  color: var(--ink-600);
+}
+.gis__spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid var(--line-300);
+  border-top-color: var(--green-600);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- mobile: bottom sheet --------------------------------------------- */
+@media (max-width: 760px) {
+  .gis__panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 46dvh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .gis--closed .gis__panel {
+    bottom: 0;
+  }
+  .gis__chips {
+    left: var(--space-1);
+    right: var(--space-1);
+    top: var(--space-1);
+  }
+  .gis--closed .gis__chips,
+  .gis--closed .gis__basemap {
+    left: var(--space-1);
+  }
+  .gis__basemap {
+    left: var(--space-1);
+    top: 64px;
+    bottom: auto;
+    width: 56px;
+    height: 56px;
+  }
+  .gis__controls {
+    bottom: auto;
+    top: 64px;
+    right: var(--space-1);
+  }
+  .gis__hint {
+    translate: -50% 0;
+    top: 64px;
+  }
+  .gis__map .maplibregl-ctrl-bottom-right {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Mini map inside answers and pages
+   ========================================================================== */
+.minimap {
+  position: relative;
+  border: var(--border-1);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #f3f1ec;
+}
+.minimap__map {
+  position: absolute;
+  inset: 0;
+}
+.minimap__bar {
+  position: absolute;
+  z-index: 2;
+  left: var(--space-1);
+  right: var(--space-1);
+  bottom: var(--space-1);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+.minimap__bar > * {
+  pointer-events: auto;
+}
+.minimap__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0-5) var(--space-2);
+  padding: var(--space-0-5) var(--space-1);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: var(--shadow-1);
+  font: 500 var(--text-xs) / 20px var(--font-sans);
+  color: var(--ink-800);
+}
+.minimap__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.minimap__open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  height: var(--size-control-sm);
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-900);
+  color: var(--white);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+  text-decoration: none;
+  box-shadow: var(--shadow-2);
+}
+.minimap__open:hover {
+  background: var(--green-700);
+}
+.minimap__badge {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-1);
+  left: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: var(--shadow-1);
+  font: 600 var(--text-xs) / 20px var(--font-sans);
+  color: var(--green-700);
+}
+.minimap .maplibregl-ctrl-attrib {
+  font: 10px/14px var(--font-sans);
+}
+.minimap__caption {
+  margin: var(--space-1) 0 0;
+  font: 400 var(--text-sm) / var(--lh-sm) var(--font-sans);
+  color: var(--ink-500);
+}
+.minimap .maplibregl-ctrl-bottom-right {
+  top: 0;
+  bottom: auto;
+}
+
+/* ==========================================================================
+   The map next to the search results
+   ========================================================================== */
+.rmap { position: relative; display: grid; gap: var(--space-2); }
+.rmap__frame {
+  position: relative;
+  height: 440px;
+  border: var(--border-1);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #f3f1ec;
+}
+.rmap__map { position: absolute; inset: 0; }
+.rmap__top {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-1);
+  left: var(--space-1);
+  right: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+.rmap__top > * { pointer-events: auto; }
+.rmap__chip, .rmap__place {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: var(--shadow-1);
+  font: 500 var(--text-xs) / 1 var(--font-sans);
+  color: var(--ink-800);
+  border: 1px solid transparent;
+  transition: opacity var(--dur-fast), border-color var(--dur-fast);
+}
+.rmap__chip:not(.is-on) { opacity: 0.55; }
+.rmap__chip:not(.is-on) .swatch { filter: grayscale(1); }
+.rmap__chip:hover { border-color: var(--ink-300, #c9c4ba); }
+.rmap__place { background: var(--green-900); color: var(--white); font-weight: 600; }
+.rmap__place button { display: grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; border-radius: 50%; color: inherit; }
+.rmap__place button:hover { background: rgb(255 255 255 / 0.2); }
+.rmap__tools {
+  position: absolute;
+  z-index: 2;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.rmap__seg { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.95); box-shadow: var(--shadow-1); }
+.rmap__seg button { height: 26px; min-width: 34px; padding: 0 8px; border-radius: var(--radius-pill); font: 600 var(--text-xs) / 1 var(--font-sans); color: var(--ink-600); }
+.rmap__seg button[aria-pressed='true'] { background: var(--ink-900); color: var(--white); }
+.rmap .maplibregl-ctrl-bottom-right { bottom: 48px; }
+.rmap .maplibregl-ctrl-attrib { font: 10px/14px var(--font-sans); }
+.rmap__card {
+  position: absolute;
+  z-index: 3;
+  left: var(--space-1);
+  top: 52px;
+  width: min(296px, calc(100% - var(--space-2)));
+  max-height: 380px;
+  overflow: auto;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-3);
+}
+.rmap__card-head { display: flex; align-items: center; gap: 6px; }
+.rmap__card-head .t-overline { flex: 1; }
+.rmap__card-head .icon-btn { width: 28px; height: 28px; margin: -4px -6px -4px 0; }
+.rmap__card-title { margin-top: 6px; font: 600 var(--text-md) / var(--lh-md) var(--font-sans); color: var(--color-text-strong); }
+.rmap__rows { margin: var(--space-1) 0 0; display: grid; gap: 4px; }
+.rmap__rows div { display: grid; grid-template-columns: 112px 1fr; gap: 12px; font-size: var(--text-sm); line-height: var(--lh-sm); }
+.rmap__rows dt { color: var(--ink-500); }
+.rmap__rows dd { margin: 0; color: var(--ink-900); }
+.rmap__card .t-meta { margin-top: var(--space-1); }
+.rmap__card-links { margin-top: var(--space-1-5, 12px); padding-top: var(--space-1-5, 12px); border-top: var(--border-1); display: grid; gap: var(--space-1); justify-items: start; }
+.rmap__card-links .link-arrow { font-size: var(--text-sm); }
+
+.rdata { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.rdata__group { border: var(--border-1); border-radius: var(--radius-md); background: var(--white); overflow: hidden; }
+.rdata__head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-1); padding: 10px var(--space-2); background: var(--sand-50); border-bottom: var(--border-1); font-size: var(--text-sm); }
+.rdata__head strong { color: var(--color-text-strong); }
+.rdata__src { flex-basis: 100%; padding-left: 18px; font-size: 11px; line-height: 16px; }
+.rdata ul { list-style: none; margin: 0; padding: 0; }
+.rdata li + li { border-top: var(--border-1); }
+.rdata__row { width: 100%; display: flex; align-items: center; gap: var(--space-1); padding: 10px var(--space-2); text-align: left; transition: background-color var(--dur-fast); }
+.rdata__row:hover { background: var(--sand-50); }
+.rdata__row.is-sel { background: #fff8cc; box-shadow: inset 3px 0 0 #ffd500; }
+.rdata__txt { flex: 1; min-width: 0; }
+.rdata__txt strong { display: block; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; color: var(--ink-900); }
+.rdata__txt small { display: block; font-size: var(--text-xs); line-height: 18px; color: var(--ink-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rdata__d { font: 600 var(--text-xs) / 1 var(--font-sans); color: var(--green-700); white-space: nowrap; }
+.rdata__row .chev { color: var(--ink-400, #9a958c); flex: none; }
+.rdata__more { display: block; padding: var(--space-1) var(--space-2) var(--space-1-5, 12px); font-size: var(--text-sm); }
+@media (max-width: 720px) {
+  .rmap__frame { height: 340px; }
+  .rmap__card { position: static; width: auto; max-height: none; box-shadow: none; border: var(--border-1); order: 1; }
+  .rdata { order: 2; }
+}
